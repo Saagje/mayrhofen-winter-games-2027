@@ -1,0 +1,59 @@
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { House, Trophy, Vote, Camera, Ellipsis } from 'lucide-react'
+import { Backdrop } from './Mountains'
+import { useApp } from '../lib/app'
+
+const items = [
+  { to: '/', label: 'Home', icon: House, end: true },
+  { to: '/klassement', label: 'Klassement', icon: Trophy },
+  { to: '/stemmen', label: 'Stemmen', icon: Vote },
+  { to: '/fotos', label: "Foto's", icon: Camera },
+  { to: '/meer', label: 'Meer', icon: Ellipsis },
+]
+
+const moreRoutes = ['/meer', '/ski', '/voorspellingen', '/uitgaven', '/profiel', '/beheer']
+
+export function Layout() {
+  const { pathname } = useLocation()
+  const { settings } = useApp()
+  return (
+    <div className="relative min-h-dvh">
+      <Backdrop />
+      <main className="mx-auto max-w-2xl px-4 pb-32">
+        {settings?.finale_active && pathname !== '/finale' && (
+          <NavLink to="/finale" className="safe-top mt-3 block rounded-2xl bg-gradient-to-r from-orange-500 to-gold px-4 py-3 text-center font-bold text-navy-900 shadow-lg">
+            🎉 De Finaleavond is begonnen! Tik hier voor de Awardshow
+          </NavLink>
+        )}
+        <Outlet />
+      </main>
+      <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-navy-900/85 backdrop-blur-xl">
+        <ul className="mx-auto flex max-w-2xl justify-around px-2 pt-2 pb-2">
+          {items.map(({ to, label, icon: Icon, end }) => {
+            const forceActive = to === '/meer' && moreRoutes.some((r) => pathname.startsWith(r))
+            return (
+              <li key={to} className="flex-1">
+                <NavLink
+                  to={to}
+                  end={end}
+                  className={({ isActive }) =>
+                    `flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] font-semibold transition ${isActive || forceActive ? 'text-orange-400' : 'text-white/60'}`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span className={`grid h-8 w-12 place-items-center rounded-full transition ${isActive || forceActive ? 'bg-orange-500/15' : ''}`}>
+                        <Icon size={22} strokeWidth={isActive || forceActive ? 2.5 : 2} />
+                      </span>
+                      {label}
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
+    </div>
+  )
+}

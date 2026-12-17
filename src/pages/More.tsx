@@ -1,0 +1,56 @@
+import { Link } from 'react-router-dom'
+import { MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
+import { useApp } from '../lib/app'
+import { Avatar, PageHeader, toast } from '../components/ui'
+
+export default function More() {
+  const { me, logout, settings } = useApp()
+  const items = [
+    { to: '/ski', icon: MountainSnow, label: 'Skistatistieken', sub: 'Invoeren en dag-/weekklassementen' },
+    { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellingen', sub: 'Wie wordt de pistenkoning?' },
+    { to: '/uitgaven', icon: Wallet, label: 'Uitgaven', sub: 'Wie betaalt wat' },
+    { to: `/profiel/${me?.id}`, icon: UserRound, label: 'Mijn profiel', sub: 'Foto, bijnaam en pincode' },
+    { to: '/finale', icon: PartyPopper, label: 'Finaleavond', sub: settings?.finale_active ? 'Nu live!' : me?.is_admin ? 'Voorvertoning (alleen beheer)' : 'Wordt op de laatste avond geopend' },
+    ...(me?.is_admin ? [{ to: '/beheer', icon: ShieldCheck, label: 'Beheer', sub: 'Deelnemers, rondes, punten en meer' }] : []),
+  ]
+  async function share() {
+    const url = window.location.origin
+    try {
+      if (navigator.share) await navigator.share({ title: 'Mayrhofen Winter Games 2027', text: 'Doe mee met de Mayrhofen Winter Games 2027! 🏔️', url })
+      else {
+        await navigator.clipboard.writeText(url)
+        toast('Link gekopieerd')
+      }
+    } catch {
+      /* geannuleerd */
+    }
+  }
+  return (
+    <div>
+      <PageHeader title="Meer" />
+      <Link to={`/profiel/${me?.id}`} className="card mb-4 flex items-center gap-3 p-4">
+        <Avatar p={me} size={52} ring="ice" />
+        <div className="flex-1"><p className="font-bold">{me?.name}</p><p className="text-sm text-white/50">Bekijk je profiel</p></div>
+        <ChevronRight className="text-white/40" />
+      </Link>
+      <div className="card mb-4 divide-y divide-white/5">
+        {items.map(({ to, icon: Icon, label, sub }) => (
+          <Link key={to} to={to} className="flex items-center gap-3 px-4 py-3.5">
+            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-ice-400/15 text-ice-300"><Icon size={20} /></span>
+            <div className="flex-1"><p className="font-semibold">{label}</p><p className="text-xs text-white/50">{sub}</p></div>
+            <ChevronRight size={18} className="text-white/30" />
+          </Link>
+        ))}
+      </div>
+      <div className="card mb-4 p-4 text-sm text-white/70">
+        <p className="mb-1 font-semibold text-white">📲 Op je beginscherm zetten</p>
+        <p><b>iPhone:</b> open de link in Safari → deelknop → “Zet op beginscherm”.</p>
+        <p><b>Android:</b> open in Chrome → menu (⋮) → “App installeren” / “Toevoegen aan startscherm”.</p>
+      </div>
+      <div className="flex gap-2">
+        <button className="btn-ghost flex-1" onClick={share}><Share2 size={16} /> Deel de app</button>
+        <button className="btn-ghost flex-1" onClick={logout}><LogOut size={16} /> Uitloggen</button>
+      </div>
+    </div>
+  )
+}

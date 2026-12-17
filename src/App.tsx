@@ -1,0 +1,81 @@
+import { lazy, Suspense } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AppProvider, useApp } from './lib/app'
+import { isConfigured } from './lib/supabase'
+import { Layout } from './components/Layout'
+import { Spinner, Toaster } from './components/ui'
+import { Backdrop } from './components/Mountains'
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+
+const Standings = lazy(() => import('./pages/Standings'))
+const Votes = lazy(() => import('./pages/Votes'))
+const Photos = lazy(() => import('./pages/Photos'))
+const Ski = lazy(() => import('./pages/Ski'))
+const Predictions = lazy(() => import('./pages/Predictions'))
+const Expenses = lazy(() => import('./pages/Expenses'))
+const Profile = lazy(() => import('./pages/Profile'))
+const More = lazy(() => import('./pages/More'))
+const Finale = lazy(() => import('./pages/Finale'))
+const Admin = lazy(() => import('./pages/admin/Admin'))
+
+function Gate() {
+  const { ready, meId, me } = useApp()
+  if (!ready)
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <Backdrop />
+        <div className="text-center">
+          <div className="mb-2 text-5xl">🏔️</div>
+          <Spinner label="Winter Games laden…" />
+        </div>
+      </div>
+    )
+  if (!meId || !me) return <Login />
+  return (
+    <Suspense fallback={<Spinner />}>
+      <Routes>
+        <Route path="/finale" element={<Finale />} />
+        <Route element={<Layout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="klassement" element={<Standings />} />
+          <Route path="stemmen" element={<Votes />} />
+          <Route path="fotos" element={<Photos />} />
+          <Route path="ski" element={<Ski />} />
+          <Route path="voorspellingen" element={<Predictions />} />
+          <Route path="uitgaven" element={<Expenses />} />
+          <Route path="profiel/:id?" element={<Profile />} />
+          <Route path="meer" element={<More />} />
+          <Route path="beheer" element={<Admin />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  )
+}
+
+function NotConfigured() {
+  return (
+    <div className="grid min-h-dvh place-items-center p-6">
+      <Backdrop />
+      <div className="card max-w-md p-6">
+        <h1 className="h-display mb-2 text-2xl">Bijna klaar ⚙️</h1>
+        <p className="text-white/70">
+          De app is nog niet gekoppeld aan de database. Stel de omgevingsvariabelen <code className="text-orange-300">VITE_SUPABASE_URL</code> en <code className="text-orange-300">VITE_SUPABASE_ANON_KEY</code> in bij je hostingpartij en publiceer opnieuw. Zie <b>HANDLEIDING.md</b>.
+        </p>
+      </div>
+    </div>
+  )
+}
+
+export default function App() {
+  if (!isConfigured) return <NotConfigured />
+  return (
+    <BrowserRouter>
+      <AppProvider>
+        <Toaster />
+        <Gate />
+      </AppProvider>
+    </BrowserRouter>
+  )
+}
