@@ -1,11 +1,17 @@
 import { Link } from 'react-router-dom'
-import { Sunrise, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
+import { Grid3x3, Target, Swords, Beer, PiggyBank, Sparkles, Sunrise, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { Avatar, PageHeader, toast } from '../components/ui'
+import { PushToggle } from '../components/PushToggle'
 
 export default function More() {
   const { me, logout, settings } = useApp()
   const items = [
+    { to: '/opdrachten', icon: Target, label: 'Dagopdrachten', sub: 'Elke dag een challenge voor punten' },
+    { to: '/bingo', icon: Grid3x3, label: 'Vakantiebingo', sub: 'Jouw eigen bingokaart' },
+    { to: '/duels', icon: Swords, label: 'Duels', sub: 'Daag iemand uit' },
+    { to: '/drankjes', icon: Beer, label: 'Drankjesteller', sub: 'Wie wordt de drankkoning?' },
+    { to: '/boetepot', icon: PiggyBank, label: 'Boetepot', sub: 'Boetes voor de laatste avond' },
     { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen', sub: 'Elke ochtend: wie deed wat gisteravond?' },
     { to: '/uitspraken', icon: MessageSquareQuote, label: 'Uitspraken', sub: 'Het gouden boekje met quotes' },
     { to: '/domme-dingen', icon: Frown, label: 'Domme dingen', sub: settings?.dumb_voting === 'open' ? 'Stemming is open!' : 'De lijst der schande' },
@@ -13,6 +19,7 @@ export default function More() {
     { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellingen', sub: 'Wie wordt de pistenkoning?' },
     { to: '/uitgaven', icon: Wallet, label: 'Uitgaven', sub: 'Wie betaalt wat' },
     { to: `/profiel/${me?.id}`, icon: UserRound, label: 'Mijn profiel', sub: 'Foto, bijnaam en pincode' },
+    { to: '/wrapped', icon: Sparkles, label: 'Jouw week (Wrapped)', sub: settings && settings.trip_end <= new Date().toISOString().slice(0, 10) ? 'Bekijk en deel je weekoverzicht' : 'Komt op de laatste dag' },
     { to: '/finale', icon: PartyPopper, label: 'Finaleavond', sub: settings?.finale_active ? 'Nu live!' : me?.is_admin ? 'Voorvertoning (alleen beheer)' : 'Wordt op de laatste avond geopend' },
     ...(me?.is_admin ? [{ to: '/beheer', icon: ShieldCheck, label: 'Beheer', sub: 'Deelnemers, rondes, punten en meer' }] : []),
   ]
@@ -45,6 +52,7 @@ export default function More() {
           </Link>
         ))}
       </div>
+      <PushToggle />
       <div className="card mb-4 p-4 text-sm text-white/70">
         <p className="mb-1 font-semibold text-white">📲 Op je beginscherm zetten</p>
         <p><b>iPhone:</b> open de link in Safari → deelknop → “Zet op beginscherm”.</p>

@@ -265,6 +265,83 @@ ok(dr0.length === 0, 'Uitslag domme dingen verborgen tijdens stemming')
 await admin.c.from('settings').update({ dumb_voting: 'gepubliceerd' }).eq('id', 1)
 const dr1 = (await u2.c.rpc('dumb_results')).data
 ok(dr1.length === 1 && dr1[0].votes === 2, 'Uitslag na bekendmaking: 2 stemmen')
+
+// 15. Bingo
+const card2 = await u2.c.rpc('my_bingo_card')
+ok(card2.data?.length === 16, `Bingokaart met 16 vakjes (${card2.data?.length})`)
+const card2b = await u2.c.rpc('my_bingo_card')
+ok(JSON.stringify(card2b.data) === JSON.stringify(card2.data), 'Kaart blijft hetzelfde')
+const card3 = (await u3.c.rpc('my_bingo_card')).data
+const foreign = card3.find((x) => !card2.data.includes(x)) ?? null
+if (foreign) ok((await u2.c.rpc('toggle_bingo', { p_item: foreign })).data?.ok === false, 'Vakje van andermans kaart afstrepen geweigerd')
+let lastB
+for (const i of [0, 1, 2]) lastB = (await u2.c.rpc('toggle_bingo', { p_item: card2.data[i] })).data
+ok(lastB?.ok && lastB.line === false, 'Drie vakjes: nog geen bingo')
+lastB = (await u2.c.rpc('toggle_bingo', { p_item: card2.data[3] })).data
+ok(lastB?.line === true, 'Volle rij = bingo')
+const bl = (await u2.c.from('points_ledger').select('*').eq('source', 'bingo').eq('participant_id', u2.id)).data
+ok(bl.length === 1 && bl[0].points === 5, `Bingo levert 5 punten op (${bl[0]?.points})`)
+const unm = (await u2.c.rpc('toggle_bingo', { p_item: card2.data[0] })).data
+ok(unm?.marked === false, 'Vakje weer uitzetten')
+const bwDel = await u2.c.from('bingo_wins').delete().eq('participant_id', u2.id).select()
+ok((bwDel.data ?? []).length === 0, 'Deelnemer kan bingo-winst niet wissen')
+
+// 16. Dagopdrachten
+const chAll = (await admin.c.from('daily_challenges').select('*')).data
+ok(chAll.length === 8, `8 dagopdrachten klaargezet (${chAll.length})`)
+ok(!!(await u2.c.from('daily_challenges').insert({ day: todayV, title: 'zelf bedacht' })).error, 'Deelnemer kan geen opdracht toevoegen')
+const chToday = (await admin.c.from('daily_challenges').insert({ day: todayV, title: 'Sneeuwengel', points: 4 }).select().single()).data
+const chs = (await u2.c.from('daily_challenges').select('*')).data
+ok(chs.length === 1 && chs[0].id === chToday.id, `Alleen opdrachten t/m vandaag zichtbaar (${chs.length})`)
+const chFut = chAll.find((c) => c.day > todayV)
+const subF = await u2.c.from('challenge_submissions').insert({ challenge_id: chFut.id, participant_id: u2.id, note: 'vals' })
+ok(!!subF.error, 'Toekomstige opdracht inleveren geweigerd')
+const sub1 = await u2.c.from('challenge_submissions').insert({ challenge_id: chToday.id, participant_id: u2.id, note: 'gedaan' }).select().single()
+ok(!sub1.error, 'Opdracht inleveren')
+const selfOk = await u2.c.from('challenge_submissions').update({ status: 'goedgekeurd' }).eq('id', sub1.data.id).select()
+ok((selfOk.data ?? []).length === 0, 'Eigen inzending goedkeuren geweigerd')
+await admin.c.from('challenge_submissions').update({ status: 'goedgekeurd' }).eq('id', sub1.data.id)
+const cl = (await u2.c.from('points_ledger').select('*').eq('source', 'opdrachten').eq('participant_id', u2.id)).data
+ok(cl.length === 1 && cl[0].points === chToday.points, 'Goedgekeurde opdracht levert punten op')
+
+// 17. Duels
+const du = (await u2.c.rpc('create_duel', { p_opponent: u4.id, p_title: 'Eerste beneden', p_stake: 3 })).data
+ok(du?.ok === true, 'Duel aanmaken')
+ok((await u2.c.rpc('create_duel', { p_opponent: u2.id, p_title: 'tegen mezelf', p_stake: 1 })).data?.ok === false, 'Jezelf uitdagen geweigerd')
+ok((await u3.c.rpc('respond_duel', { p_duel: du.id, p_accept: true })).data?.ok === false, 'Alleen de uitgedaagde kan accepteren')
+ok((await u3.c.rpc('vote_duel', { p_duel: du.id, p_pick: u2.id })).data?.ok === false, 'Nog niet stemmen vóór acceptatie')
+ok((await u4.c.rpc('respond_duel', { p_duel: du.id, p_accept: true })).data?.ok === true, 'Duel accepteren')
+ok((await u2.c.rpc('vote_duel', { p_duel: du.id, p_pick: u2.id })).data?.ok === false, 'Duellist stemt niet mee')
+ok((await u3.c.rpc('vote_duel', { p_duel: du.id, p_pick: u4.id })).data?.ok === true, 'Groep stemt op winnaar')
+await admin.c.rpc('vote_duel', { p_duel: du.id, p_pick: u4.id })
+ok((await u3.c.rpc('close_duel', { p_duel: du.id })).data?.ok === false, 'Buitenstaander kan duel niet afronden')
+const dc = (await u2.c.rpc('close_duel', { p_duel: du.id })).data
+ok(dc?.winner === u4.id, 'Duel afgerond: meeste stemmen wint')
+const dl = (await u2.c.from('points_ledger').select('*').eq('source', 'duels')).data
+ok(dl.some((r) => r.participant_id === u4.id && r.points === 3) && dl.some((r) => r.participant_id === u2.id && r.points === -3), 'Winnaar +3, verliezer -3')
+
+// 18. Drankjes en boetes
+ok(!(await u2.c.from('drinks').insert({ participant_id: u2.id, kind: 'bier' })).error, 'Drankje tellen')
+ok(!!(await u2.c.from('drinks').insert({ participant_id: u3.id, kind: 'bier' })).error, 'Drankje voor ander tellen geweigerd')
+const fn = await u2.c.from('fines').insert({ participant_id: u3.id, reason: 'Te laat bij de lift', amount_cents: 200, created_by: u2.id }).select().single()
+ok(!fn.error, 'Boete uitdelen')
+const fnPaid = await u3.c.from('fines').update({ paid: true }).eq('id', fn.data.id).select()
+ok((fnPaid.data ?? []).length === 0 || !!fnPaid.error, 'Deelnemer kan boete niet zelf op betaald zetten')
+const fnDel = await u3.c.from('fines').delete().eq('id', fn.data.id).select()
+ok((fnDel.data ?? []).length === 0, 'Beboete kan boete niet wissen')
+ok(!(await admin.c.from('fines').update({ paid: true }).eq('id', fn.data.id)).error, 'Beheerder zet boete op betaald')
+const act = (await u2.c.from('activity').select('kind').in('kind', ['boete', 'duel', 'bingo'])).data
+ok(act.length >= 4, `Activiteit voor boete/duel/bingo (${act.length})`)
+
+// 19. Push
+const ps = await u2.c.rpc('save_push_subscription', { p_endpoint: 'https://push.example.com/abc', p_p256dh: 'x', p_auth: 'y' })
+ok(ps.data?.ok === true, 'Push-abonnement opslaan')
+ok((await u2.c.rpc('push_subscriber_count')).data === 0 && (await admin.c.rpc('push_subscriber_count')).data === 1, 'Alleen beheerder ziet aantal abonnees')
+ok((await anon.rpc('push_remove_endpoints', { p_secret: 'fout', p_endpoints: ['https://push.example.com/abc'] })).error == null && sql("select count(*) from private.push_subscriptions") === '1', 'Opruimen met fout geheim doet niets')
+ok(!!(await u2.c.rpc('admin_test_push')).error, 'Testmelding alleen voor beheerder')
+const mt = (await u2.c.rpc('morning_totals')).data
+ok(mt.length === 1 && mt[0].votes === 2, 'Ochtendvragen-totalen')
+
 const wipe = await admin.c.rpc('admin_clear_game_data')
 ok(!wipe.error, `Alle spelgegevens wissen werkt ${wipe.error?.message ?? ''}`)
 

@@ -4,6 +4,7 @@ import { supabase, q } from './supabase'
 import type { LedgerRow, Participant, Settings } from './types'
 import { useLive, useNow } from '../hooks/useLive'
 import { tripDayNumber, tripDays, viennaDate } from './time'
+import { disablePush, resyncPush } from './push'
 
 type AppState = {
   session: Session | null
@@ -49,7 +50,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe()
   }, [refreshMe])
 
+  useEffect(() => {
+    if (meId) resyncPush()
+  }, [meId])
+
   const logout = useCallback(async () => {
+    await disablePush().catch(() => {})
     await supabase.rpc('logout_device')
     await supabase.auth.signOut()
     setMeId(null)
@@ -69,7 +75,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const ledger = useLive(
-    ['round_results', 'vote_rounds', 'predictions', 'prediction_questions', 'ski_stats', 'bonus_points', 'awards'],
+    ['round_results', 'vote_rounds', 'predictions', 'prediction_questions', 'ski_stats', 'bonus_points', 'awards', 'bingo_wins', 'challenge_submissions', 'daily_challenges', 'duels'],
     async () => (meId ? ((await q(supabase.from('points_ledger').select('*'))) as LedgerRow[]) : []),
     [meId],
   )

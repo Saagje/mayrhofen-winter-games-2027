@@ -7,12 +7,14 @@ import { useLive } from '../hooks/useLive'
 import { useSignedUrls } from '../hooks/useSignedUrls'
 import { supabase, q, rpc } from '../lib/supabase'
 import { computeStandings, rankBy } from '../lib/standings'
-import type { DumbThing, Photo, PhotoLike, Quote, QuoteLike, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
+import type { BingoWin, Duel, MorningQuestion, DumbThing, Photo, PhotoLike, Quote, QuoteLike, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
 import { Avatar, Spinner, medalFor, ringFor } from '../components/ui'
 import { Podium } from '../components/Podium'
 import { Backdrop } from '../components/Mountains'
 import { minutesToText } from '../lib/time'
-import { num } from '../lib/format'
+import { euro, num } from '../lib/format'
+
+type MorningTotal = { question_id: string; answer_id: string; votes: number }
 
 const COLORS = ['#ff7a1a', '#f6c544', '#9dd7f2', '#ffffff', '#3aa8dd']
 function boom(big = false) {
@@ -29,7 +31,7 @@ export default function Finale() {
   const { settings, me, participants, ledger, today, byId } = useApp()
   const [step, setStep] = useState(0)
   const data = useLive(['ski_stats', 'round_results', 'photos', 'photo_likes', 'vote_rounds'], async () => {
-    const [ski, results, rounds, cats, photos, likes, quotes, qlikes, dumb, dumbRes] = await Promise.all([
+    const [ski, results, rounds, cats, photos, likes, quotes, qlikes, dumb, dumbRes, drinks, fines, bwins, duels, subs, mq, mt] = await Promise.all([
       q(supabase.from('ski_stats').select('*')),
       q(supabase.from('round_results').select('*')),
       q(supabase.from('vote_rounds').select('*').eq('status', 'gepubliceerd')),
@@ -40,9 +42,18 @@ export default function Finale() {
       q(supabase.from('quote_likes').select('*')),
       q(supabase.from('dumb_things').select('*')),
       rpc<{ dumb_thing_id: string; votes: number }[]>('dumb_results').catch(() => []),
+      q(supabase.from('drinks').select('participant_id')),
+      q(supabase.from('fines').select('participant_id,amount_cents')),
+      q(supabase.from('bingo_wins').select('*').order('achieved_at')),
+      q(supabase.from('duels').select('*').eq('status', 'afgerond')),
+      q(supabase.from('challenge_submissions').select('participant_id').eq('status', 'goedgekeurd')),
+      q(supabase.from('morning_questions').select('*').order('sort')),
+      rpc<MorningTotal[]>('morning_totals').catch(() => [] as MorningTotal[]),
     ])
     const pub = new Set((rounds as VoteRound[]).map((r) => r.id))
-    return { ski: ski as SkiStat[], results: (results as RoundResult[]).filter((r) => pub.has(r.round_id)), cats: cats as VoteCategory[], photos: photos as Photo[], likes: likes as PhotoLike[], quotes: quotes as Quote[], qlikes: qlikes as QuoteLike[], dumb: dumb as DumbThing[], dumbRes }
+    return { ski: ski as SkiStat[], results: (results as RoundResult[]).filter((r) => pub.has(r.round_id)), cats: cats as VoteCategory[], photos: photos as Photo[], likes: likes as PhotoLike[], quotes: quotes as Quote[], qlikes: qlikes as QuoteLike[], dumb: dumb as DumbThing[], dumbRes,
+      drinks: drinks as { participant_id: string }[], fines: fines as { participant_id: string; amount_cents: number }[], bwins: bwins as BingoWin[],
+      duels: duels as Duel[], subs: subs as { participant_id: string }[], mq: mq as MorningQuestion[], mt }
   })
 
   const allowed = settings?.finale_active || me?.is_admin
@@ -118,6 +129,70 @@ export default function Finale() {
   const dumbTop = [...d.dumbRes].sort((a, b) => b.votes - a.votes)
   const dumbWinners = dumbTop.filter((r) => r.votes === dumbTop[0]?.votes).map((r) => ({ item: d.dumb.find((i) => i.id === r.dumb_thing_id), votes: r.votes })).filter((x) => x.item)
   const extraSlides: ReactNode[] = []
+  // Ochtendvragen: wie werd per vraag het vaakst gekozen?
+  const morningKings = d.mq
+    .map((mq) => {
+      const rows = d.mt.filter((r) => r.question_id === mq.id).sort((a, b) => b.votes - a.votes)
+      return rows.length ? { mq, top: rows.filter((r) => r.votes === rows[0].votes), votes: rows[0].votes } : null
+    })
+    .filter(Boolean) as { mq: MorningQuestion; top: MorningTotal[]; votes: number }[]
+  if (morningKings.length)
+    extraSlides.push(
+      <div key="mq" className="w-full max-w-6xl">
+        <Title kicker="Elke ochtend weer" title="De ochtendvragen" />
+        <div className="grid grid-cols-1 gap-[1.4vmin] md:grid-cols-2">
+          {morningKings.map((k, i) => (
+            <div key={k.mq.id} className="card animate-pop flex items-center gap-[1.5vmin] p-[1.6vmin]" style={{ animationDelay: `${i * 200}ms` }}>
+              <div className="min-w-0 flex-1">
+                <p className="text-[1.9vmin] text-ice-300">{k.mq.question}</p>
+                <p className="text-[2.8vmin] font-bold">{k.top.map((r) => byId.get(r.answer_id)?.name).join(' & ')} <span className="text-[2vmin] font-normal text-orange-400">· {k.votes}×</span></p>
+              </div>
+              <Avatar p={byId.get(k.top[0].answer_id)} size={56} ring="gold" />
+            </div>
+          ))}
+        </div>
+      </div>,
+    )
+  // Bijzondere titels uit de spellen
+  const countBy = <R extends { participant_id: string }>(rows: R[], w: (r: R) => number = () => 1) => {
+    const m = new Map<string, number>()
+    rows.forEach((r) => m.set(r.participant_id, (m.get(r.participant_id) ?? 0) + w(r)))
+    const arr = [...m.entries()].sort((a, b) => b[1] - a[1])
+    return arr.length ? { ids: arr.filter((x) => x[1] === arr[0][1]).map((x) => x[0]), n: arr[0][1] } : null
+  }
+  const duelWins = countBy(d.duels.filter((x) => x.winner_id).map((x) => ({ participant_id: x.winner_id! })))
+  const finesTop = countBy(d.fines, (r) => r.amount_cents)
+  const potTotal = d.fines.reduce((a, f) => a + f.amount_cents, 0)
+  const drinkTop = countBy(d.drinks)
+  const subTop = countBy(d.subs)
+  const bingoFirst = d.bwins.find((w) => w.kind === 'kaart') ?? d.bwins.find((w) => w.kind === 'rij')
+  const titles = [
+    drinkTop && { e: '🍺', t: 'Drankkoning', ids: drinkTop.ids, v: `${drinkTop.n} drankjes` },
+    duelWins && { e: '⚔️', t: 'Duelkampioen', ids: duelWins.ids, v: `${duelWins.n} gewonnen` },
+    subTop && { e: '🎯', t: 'Opdrachtenkoning', ids: subTop.ids, v: `${subTop.n} opdrachten` },
+    bingoFirst && { e: '🎱', t: bingoFirst.kind === 'kaart' ? 'Eerste volle bingokaart' : 'Eerste bingo', ids: [bingoFirst.participant_id], v: '' },
+    finesTop && { e: '💸', t: 'Grootste boetebetaler', ids: finesTop.ids, v: euro(finesTop.n) },
+  ].filter(Boolean) as { e: string; t: string; ids: string[]; v: string }[]
+  if (titles.length)
+    extraSlides.push(
+      <div key="titles" className="w-full max-w-6xl">
+        <Title kicker="Eer wie eer toekomt" title="Bijzondere titels" />
+        <div className="grid grid-cols-1 gap-[1.6vmin] md:grid-cols-2">
+          {titles.map((x, i) => (
+            <div key={x.t} className="card animate-pop flex items-center gap-[2vmin] p-[2vmin]" style={{ animationDelay: `${i * 300}ms` }}>
+              <span className="text-[6vmin]">{x.e}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[2vmin] text-ice-300">{x.t}</p>
+                <p className="text-[3.2vmin] font-bold">{x.ids.map((id) => byId.get(id)?.name).join(' & ')}</p>
+                {x.v && <p className="text-[2vmin] text-orange-400">{x.v}</p>}
+              </div>
+              <Avatar p={byId.get(x.ids[0])} size={72} ring="gold" />
+            </div>
+          ))}
+        </div>
+        {potTotal > 0 && <p className="mt-[3vmin] text-center text-[3vmin]">💰 De boetepot: <b className="gold-text">{euro(potTotal)}</b>. Proost! 🍻</p>}
+      </div>,
+    )
   if (topQuotes.length)
     extraSlides.push(
       <div key="q" className="w-full max-w-5xl">

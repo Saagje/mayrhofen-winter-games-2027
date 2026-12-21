@@ -5,7 +5,7 @@ import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
 import { useSignedUrls } from '../hooks/useSignedUrls'
 import { supabase, q, errMsg } from '../lib/supabase'
-import { compressPhoto } from '../lib/images'
+import { uploadPhoto } from '../lib/uploadPhoto'
 import type { Photo, PhotoComment, PhotoLike, PhotoOfDay } from '../lib/types'
 import { Avatar, Empty, Modal, PageHeader, Spinner, Tabs, toast, useConfirm } from '../components/ui'
 import { formatDay, timeAgo } from '../lib/time'
@@ -49,17 +49,7 @@ export default function Photos() {
     let ok = 0
     for (const file of list) {
       try {
-        const c = await compressPhoto(file)
-        const id = crypto.randomUUID()
-        const path = `${meId}/${id}.jpg`
-        const thumb = `${meId}/${id}_t.jpg`
-        const s = supabase.storage.from('photos')
-        const up1 = await s.upload(path, c.full, { contentType: 'image/jpeg', cacheControl: '31536000' })
-        if (up1.error) throw up1.error
-        const up2 = await s.upload(thumb, c.thumb, { contentType: 'image/jpeg', cacheControl: '31536000' })
-        if (up2.error) throw up2.error
-        const ins = await supabase.from('photos').insert({ id, participant_id: meId, path, thumb_path: thumb, width: c.width, height: c.height, day })
-        if (ins.error) throw ins.error
+        await uploadPhoto(file, meId, day)
         ok++
       } catch (e) {
         toast(`Upload mislukt: ${errMsg(e)}`, 'err')

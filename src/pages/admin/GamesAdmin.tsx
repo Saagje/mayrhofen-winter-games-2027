@@ -1,0 +1,162 @@
+import { useEffect, useState } from 'react'
+import { Trash2, Bell } from 'lucide-react'
+import { useApp } from '../../lib/app'
+import { useLive } from '../../hooks/useLive'
+import { supabase, q, rpc, errMsg } from '../../lib/supabase'
+import type { BingoItem, Challenge, FineType } from '../../lib/types'
+import { Section, toast, useConfirm } from '../../components/ui'
+import { euro, parseEuro } from '../../lib/format'
+import { formatDay } from '../../lib/time'
+
+export function GamesAdmin() {
+  const { days } = useApp()
+  const confirm = useConfirm()
+  const data = useLive(['daily_challenges', 'bingo_items', 'fine_types', 'bingo_cards'], async () => {
+    const [ch, items, ft, cards] = await Promise.all([
+      q(supabase.from('daily_challenges').select('*').order('day').order('created_at')),
+      q(supabase.from('bingo_items').select('*').order('created_at')),
+      q(supabase.from('fine_types').select('*').order('sort')),
+      q(supabase.from('bingo_cards').select('participant_id')),
+    ])
+    return { ch: ch as Challenge[], items: items as BingoItem[], ft: ft as FineType[], cards: (cards as unknown[]).length }
+  })
+  const [subs, setSubs] = useState<number | null>(null)
+  useEffect(() => {
+    rpc<number>('push_subscriber_count').then(setSubs).catch(() => {})
+  }, [])
+
+  // formulieren
+  const [cDay, setCDay] = useState(days[0] ?? '')
+  const [cTitle, setCTitle] = useState('')
+  const [cDesc, setCDesc] = useState('')
+  const [cPts, setCPts] = useState(3)
+  const [bText, setBText] = useState('')
+  const [fName, setFName] = useState('')
+  const [fEmoji, setFEmoji] = useState('💸')
+  const [fAmount, setFAmount] = useState('1,00')
+
+  async function run(p: PromiseLike<{ error: unknown }>, ok?: string) {
+    const r = await p
+    if (r.error) toast(errMsg(r.error), 'err')
+    else if (ok) toast(ok)
+    data.reload()
+  }
+  async function testPush() {
+    try {
+      await rpc('admin_test_push')
+      toast('Testmelding verstuurd 🔔')
+    } catch (e) {
+      toast(errMsg(e), 'err')
+    }
+  }
+  async function resetBingo() {
+    if (!(await confirm.ask('Alle bingokaarten opnieuw schudden? Iedereen krijgt een nieuwe kaart en alle afgestreepte vakjes en bingo-punten verdwijnen.'))) return
+    try {
+      await rpc('admin_reset_bingo')
+      toast('Bingokaarten geschud')
+      data.reload()
+    } catch (e) {
+      toast(errMsg(e), 'err')
+    }
+  }
+
+  if (!data.data) return null
+  const { ch, items, ft, cards } = data.data
+  const activeItems = items.filter((i) => i.active).length
+
+  return (
+    <div>
+      {confirm.node}
+      <Section title="Pushmeldingen">
+        <div className="card flex items-center gap-3 p-4 text-sm">
+          <Bell className="text-ice-300" />
+          <p className="flex-1">{subs === null ? '…' : `${subs} deelnemer${subs === 1 ? '' : 's'} ontvangt meldingen.`} Meldingen gaan uit bij stemrondes, uitslagen, mededelingen, de ochtendvragen (08:00), de dagopdracht, duels, boetes, bingo's en domme dingen.</p>
+          <button className="btn-ghost btn-sm" onClick={testPush}>Test</button>
+        </div>
+      </Section>
+
+      <Section title="Dagopdrachten">
+        <div className="card divide-y divide-white/5">
+          {ch.map((c) => (
+            <div key={c.id} className="flex items-start gap-2 px-3 py-2.5">
+              <div className="flex-1">
+                <p className="text-xs text-ice-300">{formatDay(c.day)}</p>
+                <input className="input py-1.5" defaultValue={c.title} onBlur={(e) => e.target.value.trim() !== c.title && run(supabase.from('daily_challenges').update({ title: e.target.value.trim() }).eq('id', c.id))} />
+                <input className="input mt-1 py-1.5 text-sm" defaultValue={c.description ?? ''} placeholder="Uitleg" onBlur={(e) => e.target.value.trim() !== (c.description ?? '') && run(supabase.from('daily_challenges').update({ description: e.target.value.trim() || null }).eq('id', c.id))} />
+              </div>
+              <input type="number" min={0} max={20} className="input w-16 py-1.5" defaultValue={c.points} onBlur={(e) => Number(e.target.value) !== c.points && run(supabase.from('daily_challenges').update({ points: Number(e.target.value) }).eq('id', c.id))} aria-label="Punten" />
+              <button className="p-1.5 text-red-300" onClick={async () => (await confirm.ask(`Opdracht “${c.title}” verwijderen, inclusief inzendingen?`)) && run(supabase.from('daily_challenges').delete().eq('id', c.id))} aria-label="Verwijderen"><Trash2 size={16} /></button>
+            </div>
+          ))}
+        </div>
+        <form
+          className="card mt-3 grid gap-2 p-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            run(supabase.from('daily_challenges').insert({ day: cDay, title: cTitle.trim(), description: cDesc.trim() || null, points: cPts }), 'Opdracht toegevoegd')
+            setCTitle('')
+            setCDesc('')
+          }}
+        >
+          <div className="flex gap-2">
+            <select className="input" value={cDay} onChange={(e) => setCDay(e.target.value)}>{days.map((d) => <option key={d} value={d}>{formatDay(d)}</option>)}</select>
+            <input type="number" min={0} max={20} className="input w-20" value={cPts} onChange={(e) => setCPts(Number(e.target.value))} aria-label="Punten" />
+          </div>
+          <input className="input" value={cTitle} onChange={(e) => setCTitle(e.target.value)} placeholder="Nieuwe opdracht" minLength={3} maxLength={120} required />
+          <input className="input" value={cDesc} onChange={(e) => setCDesc(e.target.value)} placeholder="Uitleg (optioneel)" maxLength={400} />
+          <button className="btn-primary">Opdracht toevoegen</button>
+        </form>
+        <p className="mt-2 px-1 text-xs text-white/40">Een opdracht wordt pas op zijn dag zichtbaar voor de groep (om 08:00 komt er ook een melding). Inzendingen keur je goed op de pagina Dagopdrachten.</p>
+      </Section>
+
+      <Section title={`Bingovakjes (${activeItems} actief, minimaal 16)`}>
+        <div className="card divide-y divide-white/5">
+          {items.map((i) => (
+            <div key={i.id} className={`flex items-center gap-2 px-3 py-2 ${i.active ? '' : 'opacity-50'}`}>
+              <input className="input flex-1 py-1.5 text-sm" defaultValue={i.text} onBlur={(e) => e.target.value.trim() !== i.text && run(supabase.from('bingo_items').update({ text: e.target.value.trim() }).eq('id', i.id))} />
+              <button className={`btn btn-sm ${i.active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10'}`} onClick={() => run(supabase.from('bingo_items').update({ active: !i.active }).eq('id', i.id))}>{i.active ? 'Aan' : 'Uit'}</button>
+              <button className="p-1.5 text-red-300" onClick={async () => (await confirm.ask('Vakje verwijderen? Het verdwijnt ook van kaarten waar het al op staat. Tip: zet het liever uit.')) && run(supabase.from('bingo_items').delete().eq('id', i.id))} aria-label="Verwijderen"><Trash2 size={16} /></button>
+            </div>
+          ))}
+        </div>
+        <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (bText.trim().length < 2) return; run(supabase.from('bingo_items').insert({ text: bText.trim() })); setBText('') }}>
+          <input className="input" value={bText} onChange={(e) => setBText(e.target.value)} placeholder="Nieuw vakje, bv. Iemand verliest zijn skipas" maxLength={80} />
+          <button className="btn-primary">+</button>
+        </form>
+        <div className="card mt-3 flex items-center gap-3 p-3 text-sm">
+          <p className="flex-1 text-white/70">{cards} deelnemer{cards === 1 ? ' heeft' : 's hebben'} al een kaart. Nieuwe vakjes komen alleen op nieuwe kaarten.</p>
+          <button className="btn-ghost btn-sm" onClick={resetBingo}>Kaarten schudden</button>
+        </div>
+      </Section>
+
+      <Section title="Boetesoorten">
+        <div className="card divide-y divide-white/5">
+          {ft.map((f) => (
+            <div key={f.id} className={`flex items-center gap-2 px-3 py-2 ${f.active ? '' : 'opacity-50'}`}>
+              <span>{f.emoji}</span>
+              <input className="input flex-1 py-1.5 text-sm" defaultValue={f.name} onBlur={(e) => e.target.value.trim() !== f.name && run(supabase.from('fine_types').update({ name: e.target.value.trim() }).eq('id', f.id))} />
+              <input className="input w-20 py-1.5 text-sm" defaultValue={(f.amount_cents / 100).toFixed(2).replace('.', ',')} onBlur={(e) => { const c = parseEuro(e.target.value); if (c !== null && c !== f.amount_cents) run(supabase.from('fine_types').update({ amount_cents: c }).eq('id', f.id)) }} aria-label="Bedrag" />
+              <button className={`btn btn-sm ${f.active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10'}`} onClick={() => run(supabase.from('fine_types').update({ active: !f.active }).eq('id', f.id))}>{f.active ? 'Aan' : 'Uit'}</button>
+              <button className="p-1.5 text-red-300" onClick={async () => (await confirm.ask(`Boetesoort “${f.name}” verwijderen? Uitgedeelde boetes blijven staan.`)) && run(supabase.from('fine_types').delete().eq('id', f.id))} aria-label="Verwijderen"><Trash2 size={16} /></button>
+            </div>
+          ))}
+        </div>
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const c = parseEuro(fAmount)
+            if (c === null || fName.trim().length < 2) return toast('Vul een naam en bedrag in', 'err')
+            run(supabase.from('fine_types').insert({ name: fName.trim(), emoji: fEmoji || '💸', amount_cents: c, sort: ft.length + 1 }), `Boetesoort toegevoegd (${euro(c)})`)
+            setFName('')
+          }}
+        >
+          <input className="input w-14 text-center" value={fEmoji} onChange={(e) => setFEmoji(e.target.value)} maxLength={4} aria-label="Emoji" />
+          <input className="input" value={fName} onChange={(e) => setFName(e.target.value)} placeholder="Nieuwe boete" maxLength={80} />
+          <input className="input w-20" value={fAmount} onChange={(e) => setFAmount(e.target.value)} inputMode="decimal" aria-label="Bedrag" />
+          <button className="btn-primary">+</button>
+        </form>
+      </Section>
+    </div>
+  )
+}

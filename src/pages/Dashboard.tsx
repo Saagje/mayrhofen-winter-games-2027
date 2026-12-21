@@ -1,29 +1,33 @@
 import { Link } from 'react-router-dom'
-import { Frown, Sunrise, MessageSquareQuote, Vote, MountainSnow, Camera, Wallet, Trophy, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
+import { Grid3x3, Target, Swords, Beer, PiggyBank, Frown, Sunrise, MessageSquareQuote, Vote, MountainSnow, Camera, Wallet, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { useLive, useNow } from '../hooks/useLive'
 import { supabase, q } from '../lib/supabase'
 import { computeStandings } from '../lib/standings'
-import type { Activity, Photo, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
+import type { Challenge, Duel, Activity, Photo, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
 import { Countdown } from '../components/Countdown'
 import { Avatar, Section, medalFor } from '../components/ui'
 import { formatDay, minutesToText, timeAgo } from '../lib/time'
 import { num } from '../lib/format'
 import { useSignedUrls } from '../hooks/useSignedUrls'
 import { morningOpen } from './Morning'
+import { Weather } from '../components/Weather'
+import { PushToggle } from '../components/PushToggle'
 
 export default function Dashboard() {
   const { me, meId, participants, byId, ledger, settings, today, dayNumber, days } = useApp()
 
   const data = useLive(
-    ['vote_rounds', 'ski_stats', 'photos', 'activity', 'round_results', 'vote_categories'],
+    ['vote_rounds', 'ski_stats', 'photos', 'activity', 'round_results', 'vote_categories', 'daily_challenges', 'duels'],
     async () => {
-      const [rounds, ski, photos, activity, cats] = await Promise.all([
+      const [rounds, ski, photos, activity, cats, challenges, duels] = await Promise.all([
         q(supabase.from('vote_rounds').select('*').in('status', ['open', 'gepubliceerd']).order('day', { ascending: false })),
         q(supabase.from('ski_stats').select('*').eq('participant_id', meId!)),
         q(supabase.from('photos').select('*').order('created_at', { ascending: false }).limit(6)),
         q(supabase.from('activity').select('*').order('created_at', { ascending: false }).limit(12)),
         q(supabase.from('vote_categories').select('*')),
+        q(supabase.from('daily_challenges').select('*').eq('day', today)),
+        q(supabase.from('duels').select('*').eq('status', 'voorgesteld').eq('opponent_id', meId!)),
       ])
       const lastPublished = (rounds as VoteRound[]).filter((r) => r.status === 'gepubliceerd').sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))[0]
       const results = lastPublished ? ((await q(supabase.from('round_results').select('*').eq('round_id', lastPublished.id).eq('place', 1))) as RoundResult[]) : []
@@ -35,9 +39,11 @@ export default function Dashboard() {
         photos: photos as Photo[],
         activity: activity as Activity[],
         cats: new Map((cats as VoteCategory[]).map((c) => [c.id, c])),
+        challenges: challenges as Challenge[],
+        duels: duels as Duel[],
       }
     },
-    [meId],
+    [meId, today],
   )
 
   const standings = computeStandings(participants, ledger, { today })
@@ -73,7 +79,7 @@ export default function Dashboard() {
           <>
             <p className="text-sm font-semibold uppercase tracking-wider text-ice-300">Vakantie voorbij</p>
             <p className="h-display text-2xl">Wat een week! 🏆</p>
-            <Link to="/finale" className="btn-primary btn-sm mt-3">Bekijk de Awardshow</Link>
+            <div className="mt-3 flex gap-2"><Link to="/wrapped" className="btn-primary btn-sm">Jouw week ✨</Link><Link to="/finale" className="btn-ghost btn-sm">Awardshow</Link></div>
           </>
         ) : (
           <>
@@ -104,6 +110,21 @@ export default function Dashboard() {
         </div>
       </Link>
 
+      <PushToggle compact />
+      {data.data?.duels.map((d) => (
+        <Link key={d.id} to="/duels" className="mb-3 flex items-center gap-3 rounded-3xl bg-gradient-to-r from-red-500 to-orange-500 p-4 shadow-lg">
+          <Swords size={26} />
+          <div className="flex-1"><p className="font-bold">{byId.get(d.challenger_id)?.name} daagt je uit!</p><p className="text-sm text-white/85">{d.title} · {d.stake} pt</p></div>
+          <ChevronRight />
+        </Link>
+      ))}
+      {data.data?.challenges.map((c) => (
+        <Link key={c.id} to="/opdrachten" className="mb-3 flex items-center gap-3 rounded-3xl border border-orange-500/50 bg-orange-500/15 p-4">
+          <Target size={26} className="text-orange-400" />
+          <div className="flex-1"><p className="text-xs font-bold uppercase tracking-wider text-orange-300">Opdracht van de dag · {c.points} pt</p><p className="font-bold">{c.title}</p></div>
+          <ChevronRight />
+        </Link>
+      ))}
       {morning && (
         <Link to="/ochtend" className="mb-3 flex items-center gap-3 rounded-3xl bg-gradient-to-r from-gold to-orange-500 p-4 text-navy-900 shadow-[0_10px_30px_rgba(246,197,68,.25)]">
           <Sunrise size={28} />
@@ -137,19 +158,24 @@ export default function Dashboard() {
         </Section>
       ) : null}
 
+      <Weather />
+
       {/* Snelkoppelingen */}
       <Section title="Snel naar">
         <div className="grid grid-cols-3 gap-2">
           {[
             { to: '/ski', icon: MountainSnow, label: 'Ski invoeren' },
-            { to: '/stemmen', icon: Vote, label: 'Stemmen' },
             { to: '/fotos', icon: Camera, label: "Foto's" },
-            { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellen' },
-            { to: '/uitgaven', icon: Wallet, label: 'Uitgaven' },
+            { to: '/opdrachten', icon: Target, label: 'Opdrachten' },
+            { to: '/bingo', icon: Grid3x3, label: 'Bingo' },
+            { to: '/duels', icon: Swords, label: 'Duels' },
+            { to: '/drankjes', icon: Beer, label: 'Drankjes' },
+            { to: '/boetepot', icon: PiggyBank, label: 'Boetepot' },
             { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen' },
             { to: '/uitspraken', icon: MessageSquareQuote, label: 'Uitspraken' },
             { to: '/domme-dingen', icon: Frown, label: 'Domme dingen' },
-            { to: '/klassement', icon: Trophy, label: 'Klassement' },
+            { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellen' },
+            { to: '/uitgaven', icon: Wallet, label: 'Uitgaven' },
           ].map(({ to, icon: Icon, label }) => (
             <Link key={to} to={to} className="card flex flex-col items-center gap-1.5 py-4 text-xs font-semibold transition active:scale-95">
               <Icon className="text-ice-300" />

@@ -21,6 +21,12 @@ const Admin = lazy(() => import('./pages/admin/Admin'))
 const Morning = lazy(() => import('./pages/Morning'))
 const Quotes = lazy(() => import('./pages/Quotes'))
 const DumbThings = lazy(() => import('./pages/DumbThings'))
+const Bingo = lazy(() => import('./pages/Bingo'))
+const Challenges = lazy(() => import('./pages/Challenges'))
+const Duels = lazy(() => import('./pages/Duels'))
+const Drinks = lazy(() => import('./pages/Drinks'))
+const Fines = lazy(() => import('./pages/Fines'))
+const Wrapped = lazy(() => import('./pages/Wrapped'))
 
 function Gate() {
   const { ready, meId, me, loadError, logout } = useApp()
@@ -67,6 +73,12 @@ function Gate() {
           <Route path="ochtend" element={<Morning />} />
           <Route path="uitspraken" element={<Quotes />} />
           <Route path="domme-dingen" element={<DumbThings />} />
+          <Route path="bingo" element={<Bingo />} />
+          <Route path="opdrachten" element={<Challenges />} />
+          <Route path="duels" element={<Duels />} />
+          <Route path="drankjes" element={<Drinks />} />
+          <Route path="boetepot" element={<Fines />} />
+          <Route path="wrapped/:id?" element={<Wrapped />} />
           <Route path="beheer" element={<Admin />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
