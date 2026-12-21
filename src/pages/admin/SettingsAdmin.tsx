@@ -43,6 +43,10 @@ export function SettingsAdmin() {
     if (wipeText !== 'WISSEN') return toast('Typ WISSEN om te bevestigen', 'err')
     if (!(await confirm.ask('Alle spelgegevens (ski, stemmen, voorspellingsantwoorden, foto’s, uitgaven, punten, activiteit) definitief wissen? Deelnemers, pincodes, categorieën en vragen blijven bewaard.'))) return
     try {
+      // Eerst de fotobestanden via de Storage-API verwijderen, daarna de gegevens.
+      const { data: photos } = await supabase.from('photos').select('path,thumb_path')
+      const paths = (photos ?? []).flatMap((p) => [p.path, p.thumb_path])
+      for (let i = 0; i < paths.length; i += 100) await supabase.storage.from('photos').remove(paths.slice(i, i + 100))
       await rpc('admin_clear_game_data')
       toast('Alle spelgegevens gewist')
       setWipeText('')

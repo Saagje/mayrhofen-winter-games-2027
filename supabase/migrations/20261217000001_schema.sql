@@ -896,7 +896,6 @@ begin
   delete from public.photo_comments where true;
   delete from public.photo_likes where true;
   delete from public.photos where true;
-  delete from storage.objects where bucket_id = 'photos';
   delete from public.expenses where true;
   delete from public.ski_stats where true;
   delete from public.vote_rounds where true;
