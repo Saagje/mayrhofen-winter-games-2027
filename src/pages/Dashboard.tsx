@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
-import { Grid3x3, Target, Swords, Beer, PiggyBank, Frown, Sunrise, MessageSquareQuote, Vote, MountainSnow, Camera, Wallet, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
+import { Map as MapIcon, Info as InfoIcon, Medal, Users, Disc3, Grid3x3, Target, Swords, Beer, PiggyBank, Frown, Sunrise, MessageSquareQuote, Vote, MountainSnow, Camera, Wallet, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { useLive, useNow } from '../hooks/useLive'
 import { supabase, q } from '../lib/supabase'
 import { computeStandings } from '../lib/standings'
-import type { Challenge, Duel, Activity, Photo, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
+import type { DuoPair, Challenge, Duel, Activity, Photo, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
 import { Countdown } from '../components/Countdown'
 import { Avatar, Section, medalFor } from '../components/ui'
 import { formatDay, minutesToText, timeAgo } from '../lib/time'
@@ -18,9 +18,9 @@ export default function Dashboard() {
   const { me, meId, participants, byId, ledger, settings, today, dayNumber, days } = useApp()
 
   const data = useLive(
-    ['vote_rounds', 'ski_stats', 'photos', 'activity', 'round_results', 'vote_categories', 'daily_challenges', 'duels'],
+    ['vote_rounds', 'ski_stats', 'photos', 'activity', 'round_results', 'vote_categories', 'daily_challenges', 'duels', 'duo_pairs'],
     async () => {
-      const [rounds, ski, photos, activity, cats, challenges, duels] = await Promise.all([
+      const [rounds, ski, photos, activity, cats, challenges, duels, duos] = await Promise.all([
         q(supabase.from('vote_rounds').select('*').in('status', ['open', 'gepubliceerd']).order('day', { ascending: false })),
         q(supabase.from('ski_stats').select('*').eq('participant_id', meId!)),
         q(supabase.from('photos').select('*').order('created_at', { ascending: false }).limit(6)),
@@ -28,6 +28,7 @@ export default function Dashboard() {
         q(supabase.from('vote_categories').select('*')),
         q(supabase.from('daily_challenges').select('*').eq('day', today)),
         q(supabase.from('duels').select('*').eq('status', 'voorgesteld').eq('opponent_id', meId!)),
+        q(supabase.from('duo_pairs').select('*').eq('day', today)),
       ])
       const lastPublished = (rounds as VoteRound[]).filter((r) => r.status === 'gepubliceerd').sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))[0]
       const results = lastPublished ? ((await q(supabase.from('round_results').select('*').eq('round_id', lastPublished.id).eq('place', 1))) as RoundResult[]) : []
@@ -41,6 +42,7 @@ export default function Dashboard() {
         cats: new Map((cats as VoteCategory[]).map((c) => [c.id, c])),
         challenges: challenges as Challenge[],
         duels: duels as Duel[],
+        myDuo: (duos as DuoPair[]).find((d) => [d.a_id, d.b_id, d.c_id].includes(meId)),
       }
     },
     [meId, today],
@@ -125,6 +127,16 @@ export default function Dashboard() {
           <ChevronRight />
         </Link>
       ))}
+      {data.data?.myDuo && data.data.myDuo.status !== 'goedgekeurd' && (
+        <Link to="/duos" className="mb-3 flex items-center gap-3 rounded-3xl border border-ice-400/40 bg-ice-400/10 p-4">
+          <Users size={26} className="text-ice-300" />
+          <div className="flex-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-ice-300">Jouw duo vandaag: {[data.data.myDuo.a_id, data.data.myDuo.b_id, data.data.myDuo.c_id].filter((x) => x && x !== meId).map((x) => byId.get(x!)?.name).join(' & ')}</p>
+            <p className="font-bold">{data.data.myDuo.task}</p>
+          </div>
+          <ChevronRight />
+        </Link>
+      )}
       {morning && (
         <Link to="/ochtend" className="mb-3 flex items-center gap-3 rounded-3xl bg-gradient-to-r from-gold to-orange-500 p-4 text-navy-900 shadow-[0_10px_30px_rgba(246,197,68,.25)]">
           <Sunrise size={28} />
@@ -164,11 +176,15 @@ export default function Dashboard() {
       <Section title="Snel naar">
         <div className="grid grid-cols-3 gap-2">
           {[
+            { to: '/pistes', icon: MountainSnow, label: 'Pistes' },
+            { to: '/kaart', icon: MapIcon, label: 'Kaart' },
             { to: '/ski', icon: MountainSnow, label: 'Ski invoeren' },
             { to: '/fotos', icon: Camera, label: "Foto's" },
             { to: '/opdrachten', icon: Target, label: 'Opdrachten' },
             { to: '/bingo', icon: Grid3x3, label: 'Bingo' },
+            { to: '/duos', icon: Users, label: "Duo's" },
             { to: '/duels', icon: Swords, label: 'Duels' },
+            { to: '/rad', icon: Disc3, label: 'Rad' },
             { to: '/drankjes', icon: Beer, label: 'Drankjes' },
             { to: '/boetepot', icon: PiggyBank, label: 'Boetepot' },
             { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen' },
@@ -176,6 +192,8 @@ export default function Dashboard() {
             { to: '/domme-dingen', icon: Frown, label: 'Domme dingen' },
             { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellen' },
             { to: '/uitgaven', icon: Wallet, label: 'Uitgaven' },
+            { to: '/prestaties', icon: Medal, label: 'Prestaties' },
+            { to: '/info', icon: InfoIcon, label: 'Reisinfo' },
           ].map(({ to, icon: Icon, label }) => (
             <Link key={to} to={to} className="card flex flex-col items-center gap-1.5 py-4 text-xs font-semibold transition active:scale-95">
               <Icon className="text-ice-300" />

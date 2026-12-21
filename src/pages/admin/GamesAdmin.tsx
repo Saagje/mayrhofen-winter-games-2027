@@ -3,7 +3,7 @@ import { Trash2, Bell } from 'lucide-react'
 import { useApp } from '../../lib/app'
 import { useLive } from '../../hooks/useLive'
 import { supabase, q, rpc, errMsg } from '../../lib/supabase'
-import type { BingoItem, Challenge, FineType } from '../../lib/types'
+import type { BingoItem, Challenge, DuoTask, FineType, WheelItem } from '../../lib/types'
 import { Section, toast, useConfirm } from '../../components/ui'
 import { euro, parseEuro } from '../../lib/format'
 import { formatDay } from '../../lib/time'
@@ -11,14 +11,16 @@ import { formatDay } from '../../lib/time'
 export function GamesAdmin() {
   const { days } = useApp()
   const confirm = useConfirm()
-  const data = useLive(['daily_challenges', 'bingo_items', 'fine_types', 'bingo_cards'], async () => {
-    const [ch, items, ft, cards] = await Promise.all([
+  const data = useLive(['daily_challenges', 'bingo_items', 'fine_types', 'bingo_cards', 'wheel_items', 'duo_tasks'], async () => {
+    const [ch, items, ft, cards, wheel, duo] = await Promise.all([
       q(supabase.from('daily_challenges').select('*').order('day').order('created_at')),
       q(supabase.from('bingo_items').select('*').order('created_at')),
       q(supabase.from('fine_types').select('*').order('sort')),
       q(supabase.from('bingo_cards').select('participant_id')),
+      q(supabase.from('wheel_items').select('*').order('created_at')),
+      q(supabase.from('duo_tasks').select('*').order('created_at')),
     ])
-    return { ch: ch as Challenge[], items: items as BingoItem[], ft: ft as FineType[], cards: (cards as unknown[]).length }
+    return { ch: ch as Challenge[], items: items as BingoItem[], ft: ft as FineType[], cards: (cards as unknown[]).length, wheel: wheel as WheelItem[], duo: duo as DuoTask[] }
   })
   const [subs, setSubs] = useState<number | null>(null)
   useEffect(() => {
@@ -31,6 +33,8 @@ export function GamesAdmin() {
   const [cDesc, setCDesc] = useState('')
   const [cPts, setCPts] = useState(3)
   const [bText, setBText] = useState('')
+  const [wText, setWText] = useState('')
+  const [dText, setDText] = useState('')
   const [fName, setFName] = useState('')
   const [fEmoji, setFEmoji] = useState('💸')
   const [fAmount, setFAmount] = useState('1,00')
@@ -61,7 +65,24 @@ export function GamesAdmin() {
   }
 
   if (!data.data) return null
-  const { ch, items, ft, cards } = data.data
+  const { ch, items, ft, cards, wheel, duo } = data.data
+  const simpleList = (table: 'wheel_items' | 'duo_tasks', rows: { id: string; text: string; active: boolean }[], value: string, setValue: (v: string) => void, placeholder: string, max: number) => (
+    <>
+      <div className="card divide-y divide-white/5">
+        {rows.map((i) => (
+          <div key={i.id} className={`flex items-center gap-2 px-3 py-2 ${i.active ? '' : 'opacity-50'}`}>
+            <input className="input flex-1 py-1.5 text-sm" defaultValue={i.text} onBlur={(e) => e.target.value.trim() !== i.text && run(supabase.from(table).update({ text: e.target.value.trim() }).eq('id', i.id))} />
+            <button className={`btn btn-sm ${i.active ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10'}`} onClick={() => run(supabase.from(table).update({ active: !i.active }).eq('id', i.id))}>{i.active ? 'Aan' : 'Uit'}</button>
+            <button className="p-1.5 text-red-300" onClick={async () => (await confirm.ask('Verwijderen?')) && run(supabase.from(table).delete().eq('id', i.id))} aria-label="Verwijderen"><Trash2 size={16} /></button>
+          </div>
+        ))}
+      </div>
+      <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); if (value.trim().length < 3) return; run(supabase.from(table).insert({ text: value.trim() })); setValue('') }}>
+        <input className="input" value={value} onChange={(e) => setValue(e.target.value)} placeholder={placeholder} maxLength={max} />
+        <button className="btn-primary">+</button>
+      </form>
+    </>
+  )
   const activeItems = items.filter((i) => i.active).length
 
   return (
@@ -127,6 +148,15 @@ export function GamesAdmin() {
           <p className="flex-1 text-white/70">{cards} deelnemer{cards === 1 ? ' heeft' : 's hebben'} al een kaart. Nieuwe vakjes komen alleen op nieuwe kaarten.</p>
           <button className="btn-ghost btn-sm" onClick={resetBingo}>Kaarten schudden</button>
         </div>
+      </Section>
+
+      <Section title={`Challengerad (${wheel.filter((w) => w.active).length} actief)`}>
+        {simpleList('wheel_items', wheel, wText, setWText, 'Nieuwe opdracht voor het rad', 120)}
+      </Section>
+
+      <Section title={`Duo-opdrachten (${duo.filter((w) => w.active).length} actief)`}>
+        {simpleList('duo_tasks', duo, dText, setDText, 'Nieuwe duo-opdracht', 200)}
+        <p className="mt-2 px-1 text-xs text-white/40">Elke ochtend om 08:00 worden er tijdens de vakantie automatisch duo's gemaakt met een willekeurige opdracht uit deze lijst. Indelen en beoordelen doe je op de pagina Duo-opdrachten.</p>
       </Section>
 
       <Section title="Boetesoorten">

@@ -342,6 +342,40 @@ ok(!!(await u2.c.rpc('admin_test_push')).error, 'Testmelding alleen voor beheerd
 const mt = (await u2.c.rpc('morning_totals')).data
 ok(mt.length === 1 && mt[0].votes === 2, 'Ochtendvragen-totalen')
 
+// 20. Reisinfo, kaart, rad, duo's
+ok((await u2.c.from('trip_info').select('*')).data.length === 6, 'Reisinfo zichtbaar')
+ok((await u2.c.from('trip_info').update({ title: 'gehackt' }).neq('id', '00000000-0000-0000-0000-000000000000').select()).data?.length === 0, 'Deelnemer kan reisinfo niet wijzigen')
+ok((await u2.c.rpc('share_location', { p_lat: 47.17, p_lng: 11.86, p_accuracy: 10, p_minutes: 30 })).data?.ok === true, 'Locatie delen')
+ok((await u3.c.from('live_locations').select('*')).data.length === 1, 'Ander ziet gedeelde locatie')
+ok(!!(await u2.c.from('live_locations').insert({ participant_id: u3.id, lat: 1, lng: 1, expires_at: new Date(Date.now() + 1e6).toISOString() })).error, 'Locatie voor ander invullen geweigerd')
+sql("update public.live_locations set expires_at = now() - interval '1 minute'")
+ok((await u3.c.from('live_locations').select('*')).data.length === 0, 'Verlopen locatie onzichtbaar')
+await u2.c.rpc('stop_location')
+const spot = await u2.c.from('map_spots').insert({ kind: 'hut', name: 'Schneekarhütte', lat: 47.16, lng: 11.83, added_by: u2.id }).select().single()
+ok(!spot.error, 'Favoriete plek toevoegen')
+ok((await u3.c.from('map_spots').delete().eq('id', spot.data.id).select()).data.length === 0, 'Ander kan plek niet verwijderen')
+const sp = (await u2.c.rpc('spin_wheel', { p_target: u3.id })).data
+ok(sp?.ok === true && sp.text, `Rad draaien: ${sp?.text}`)
+ok(!!(await u2.c.from('wheel_spins').insert({ spinner_id: u2.id, target_id: u2.id, text: 'vals' })).error, 'Zelf uitkomst invoegen geweigerd')
+await u2.c.rpc('spin_wheel', { p_target: null }); await u2.c.rpc('spin_wheel', { p_target: null })
+ok((await u2.c.rpc('spin_wheel', { p_target: null })).data?.ok === false, 'Max. 3 draaien per minuut')
+ok(!!(await u2.c.rpc('admin_make_duos', { p_day: todayV })).error, "Deelnemer kan geen duo's maken")
+const md = (await admin.c.rpc('admin_make_duos', { p_day: todayV })).data
+const pairs = (await u2.c.from('duo_pairs').select('*').eq('day', todayV)).data
+const activeCount = Number(sql('select count(*) from public.participants where active'))
+const covered = new Set(pairs.flatMap((p) => [p.a_id, p.b_id, p.c_id].filter(Boolean)))
+ok(md?.ok && covered.size === activeCount, `Duo's: iedereen ingedeeld (${covered.size}/${activeCount}, ${pairs.length} koppels)`)
+const myPair = pairs.find((p) => [p.a_id, p.b_id, p.c_id].includes(u2.id))
+const otherPair = pairs.find((p) => ![p.a_id, p.b_id, p.c_id].includes(u2.id))
+ok((await u2.c.rpc('submit_duo', { p_pair: otherPair.id, p_photo: null, p_note: 'x' })).data?.ok === false, 'Niet inleveren voor ander duo')
+ok((await u2.c.rpc('submit_duo', { p_pair: myPair.id, p_photo: null, p_note: 'gedaan' })).data?.ok === true, 'Duo-opdracht inleveren')
+ok((await u2.c.from('duo_pairs').update({ status: 'goedgekeurd' }).eq('id', myPair.id).select()).data.length === 0, 'Eigen duo goedkeuren geweigerd')
+await admin.c.from('duo_pairs').update({ status: 'goedgekeurd' }).eq('id', myPair.id)
+const dlg = (await u2.c.from('points_ledger').select('*').eq('source', 'duos')).data
+ok(dlg.length === [myPair.a_id, myPair.b_id, myPair.c_id].filter(Boolean).length && dlg.every((r) => r.points === 2), 'Duo-punten voor beide leden')
+ok((await admin.c.rpc('admin_make_duos', { p_day: todayV, p_replace: true })).data?.ok === false, 'Opnieuw indelen geblokkeerd na inleveren')
+ok(!(await u2.c.from('ski_stats').upsert({ participant_id: u2.id, day: todayV, km: 10, runs: 3, vertical_m: 900, lifts: 3, ski_minutes: 60, source: 'gpx' }, { onConflict: 'participant_id,day' })).error, 'Skidag met bron GPX')
+
 const wipe = await admin.c.rpc('admin_clear_game_data')
 ok(!wipe.error, `Alle spelgegevens wissen werkt ${wipe.error?.message ?? ''}`)
 

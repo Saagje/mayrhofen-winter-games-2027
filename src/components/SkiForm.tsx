@@ -3,6 +3,7 @@ import { supabase, errMsg } from '../lib/supabase'
 import type { SkiStat } from '../lib/types'
 import { formatDay } from '../lib/time'
 import { toast, useConfirm } from './ui'
+import { analyzeGpx, parseGpx } from '../lib/gpx'
 
 type Form = { km: string; runs: string; vertical_m: string; lifts: string; hours: string; minutes: string; routes: string; max_speed: string; source: string }
 const empty: Form = { km: '', runs: '', vertical_m: '', lifts: '', hours: '', minutes: '', routes: '', max_speed: '', source: 'handmatig' }
@@ -57,6 +58,31 @@ export function SkiForm({ participantId, day, existing, days, onDayChange, onSav
     }
   }
 
+  async function importGpx(file?: File | null) {
+    if (!file) return
+    try {
+      const s = analyzeGpx(parseGpx(await file.text()))
+      if (s.day && s.day !== day) {
+        if (days.includes(s.day)) onDayChange(s.day)
+        else toast(`Let op: deze track is van ${formatDay(s.day)}, dat is geen vakantiedag.`, 'err')
+      }
+      setF({
+        ...f,
+        km: String(s.km).replace('.', ','),
+        runs: String(s.runs),
+        vertical_m: String(s.vertical),
+        lifts: String(s.lifts),
+        hours: String(Math.floor(s.minutes / 60)),
+        minutes: String(s.minutes % 60),
+        max_speed: s.maxSpeed == null ? '' : String(s.maxSpeed).replace('.', ','),
+        source: 'gpx',
+      })
+      toast(`Track ingelezen: ${String(s.km).replace('.', ',')} km, ${s.runs} afdalingen. Controleer en sla op.`)
+    } catch (e) {
+      toast(errMsg(e), 'err')
+    }
+  }
+
   async function remove() {
     if (!existing || !(await confirm.ask(`Skidag ${formatDay(day)} verwijderen?`))) return
     const { error } = await supabase.from('ski_stats').delete().eq('id', existing.id)
@@ -88,6 +114,10 @@ export function SkiForm({ participantId, day, existing, days, onDayChange, onSav
           ))}
         </select>
       </label>
+      <label className="btn-ghost w-full cursor-pointer">
+        📥 GPX-bestand importeren (Slopes, Ski Tracks, Strava, Garmin)
+        <input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden onChange={(e) => { importGpx(e.target.files?.[0]); e.target.value = '' }} />
+      </label>
       <div className="grid grid-cols-2 gap-3">
         {field('km', 'Kilometers', 'km', 'decimal')}
         {field('runs', 'Afdalingen', 'x')}
@@ -113,11 +143,12 @@ export function SkiForm({ participantId, day, existing, days, onDayChange, onSav
             <option value="handmatig">Handmatig</option>
             <option value="slopes">Slopes-app</option>
             <option value="skiline">Skiline</option>
+            <option value="gpx">GPX-import</option>
             <option value="overig">Andere app</option>
           </select>
         </label>
       </div>
-      <p className="text-xs text-white/50">Tip: neem de getallen over uit het dagoverzicht van Slopes of Skiline. Maximale snelheid is alleen ter informatie en levert géén punten op — ski veilig! 🦺</p>
+      <p className="text-xs text-white/50">Tip: exporteer je skidag als GPX (Slopes: dag openen → delen → GPX; Strava: activiteit → ⋯ → GPX exporteren) en importeer hem hierboven. Of neem de getallen over uit het dagoverzicht. Maximale snelheid is alleen ter informatie en levert géén punten op — ski veilig! 🦺</p>
       <div className="flex gap-2">
         <button className="btn-primary flex-1" disabled={busy}>{busy ? 'Opslaan…' : existing ? 'Bijwerken' : 'Opslaan'}</button>
         {existing && <button type="button" onClick={remove} className="btn-ghost">Verwijderen</button>}

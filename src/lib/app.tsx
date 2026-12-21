@@ -75,7 +75,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const ledger = useLive(
-    ['round_results', 'vote_rounds', 'predictions', 'prediction_questions', 'ski_stats', 'bonus_points', 'awards', 'bingo_wins', 'challenge_submissions', 'daily_challenges', 'duels'],
+    ['round_results', 'vote_rounds', 'predictions', 'prediction_questions', 'ski_stats', 'bonus_points', 'awards', 'bingo_wins', 'challenge_submissions', 'daily_challenges', 'duels', 'duo_pairs'],
     async () => (meId ? ((await q(supabase.from('points_ledger').select('*'))) as LedgerRow[]) : []),
     [meId],
   )

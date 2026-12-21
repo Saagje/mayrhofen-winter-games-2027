@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Grid3x3, Target, Swords, Beer, PiggyBank, Sparkles, Sunrise, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
+import { Info as InfoIcon, MountainSnow as Snow, Map as MapIcon, Medal, Users, Disc3, Grid3x3, Target, Swords, Beer, PiggyBank, Sparkles, Sunrise, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { Avatar, PageHeader, toast } from '../components/ui'
 import { PushToggle } from '../components/PushToggle'
@@ -7,8 +7,14 @@ import { PushToggle } from '../components/PushToggle'
 export default function More() {
   const { me, logout, settings } = useApp()
   const items = [
+    { to: '/pistes', icon: Snow, label: 'Pistes & condities', sub: 'Liften, pistes, sneeuw en lawinegevaar' },
+    { to: '/kaart', icon: MapIcon, label: 'Kaart', sub: 'Waar is iedereen + favoriete plekken' },
+    { to: '/info', icon: InfoIcon, label: 'Reisinfo', sub: 'Verblijf, skipas, noodnummers' },
     { to: '/opdrachten', icon: Target, label: 'Dagopdrachten', sub: 'Elke dag een challenge voor punten' },
     { to: '/bingo', icon: Grid3x3, label: 'Vakantiebingo', sub: 'Jouw eigen bingokaart' },
+    { to: '/duos', icon: Users, label: "Duo-opdrachten", sub: 'Elke dag een nieuw koppel' },
+    { to: '/rad', icon: Disc3, label: 'Challengerad', sub: 'Draai en doe wat het rad zegt' },
+    { to: '/prestaties', icon: Medal, label: 'Prestaties', sub: 'Verdien badges' },
     { to: '/duels', icon: Swords, label: 'Duels', sub: 'Daag iemand uit' },
     { to: '/drankjes', icon: Beer, label: 'Drankjesteller', sub: 'Wie wordt de drankkoning?' },
     { to: '/boetepot', icon: PiggyBank, label: 'Boetepot', sub: 'Boetes voor de laatste avond' },

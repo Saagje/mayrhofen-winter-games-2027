@@ -45,7 +45,7 @@ export type RoundResult = { round_id: string; category_id: string; participant_i
 export type Question = { id: string; question: string; sort: number; deadline: string; status: 'open' | 'gesloten' | 'beoordeeld'; correct_ids: string[]; points: number; graded_at: string | null }
 export type Prediction = { id: string; question_id: string; participant_id: string; answer_id: string; updated_at: string }
 
-export type LedgerRow = { participant_id: string; source: 'stemmen' | 'voorspellingen' | 'ski' | 'bonus' | 'award' | 'bingo' | 'opdrachten' | 'duels'; points: number; day: string; label: string }
+export type LedgerRow = { participant_id: string; source: 'stemmen' | 'voorspellingen' | 'ski' | 'bonus' | 'award' | 'bingo' | 'opdrachten' | 'duels' | 'duos'; points: number; day: string; label: string }
 export type Bonus = { id: string; participant_id: string; points: number; reason: string; day: string; created_at: string }
 export type Award = { id: string; participant_id: string; title: string; emoji: string; description: string | null; points: number; day: string }
 
@@ -77,3 +77,13 @@ export type DrinkKind = 'bier' | 'wijn' | 'shot' | 'cocktail' | 'overig'
 export type Drink = { id: string; participant_id: string; kind: DrinkKind; night: string; created_at: string }
 export type FineType = { id: string; name: string; emoji: string; amount_cents: number; active: boolean; sort: number }
 export type Fine = { id: string; participant_id: string; reason: string; amount_cents: number; created_by: string | null; paid: boolean; day: string; created_at: string }
+
+export type TripInfo = { id: string; emoji: string; title: string; body: string | null; link: string | null; sort: number }
+export type LiveLocation = { participant_id: string; lat: number; lng: number; accuracy: number | null; updated_at: string; expires_at: string }
+export type SpotKind = 'hut' | 'piste' | 'bar' | 'verzamelpunt' | 'overig'
+export type MapSpot = { id: string; kind: SpotKind; name: string; note: string | null; lat: number; lng: number; added_by: string; created_at: string }
+export type SpotLike = { spot_id: string; participant_id: string }
+export type WheelItem = { id: string; text: string; active: boolean }
+export type WheelSpin = { id: string; spinner_id: string; target_id: string; item_id: string | null; text: string; created_at: string }
+export type DuoTask = { id: string; text: string; active: boolean }
+export type DuoPair = { id: string; day: string; a_id: string; b_id: string; c_id: string | null; task: string; points: number; status: 'open' | 'ingediend' | 'goedgekeurd' | 'afgekeurd'; photo_id: string | null; note: string | null; submitted_at: string | null }

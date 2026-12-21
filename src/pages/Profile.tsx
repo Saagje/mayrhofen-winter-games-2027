@@ -11,7 +11,7 @@ import { Avatar, Modal, Section, Spinner, medalFor, toast } from '../components/
 import { formatDay, minutesToText } from '../lib/time'
 import { num } from '../lib/format'
 
-const sourceLabel: Record<string, string> = { stemmen: 'Stemrondes', voorspellingen: 'Voorspellingen', ski: 'Ski', bonus: 'Bonus', award: 'Awards', bingo: 'Bingo', opdrachten: 'Opdrachten', duels: 'Duels' }
+const sourceLabel: Record<string, string> = { stemmen: 'Stemrondes', voorspellingen: 'Voorspellingen', ski: 'Ski', bonus: 'Bonus', award: 'Awards', bingo: 'Bingo', opdrachten: 'Opdrachten', duels: 'Duels', duos: "Duo's" }
 
 export default function Profile() {
   const { id: paramId } = useParams()

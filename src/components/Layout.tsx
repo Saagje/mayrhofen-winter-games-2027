@@ -11,7 +11,7 @@ const items = [
   { to: '/meer', label: 'Meer', icon: Ellipsis },
 ]
 
-const moreRoutes = ['/meer', '/ochtend', '/uitspraken', '/domme-dingen', '/bingo', '/opdrachten', '/duels', '/drankjes', '/boetepot', '/wrapped', '/ski', '/voorspellingen', '/uitgaven', '/profiel', '/beheer']
+const moreRoutes = ['/meer', '/ochtend', '/uitspraken', '/domme-dingen', '/bingo', '/opdrachten', '/duels', '/drankjes', '/boetepot', '/wrapped', '/info', '/pistes', '/kaart', '/prestaties', '/rad', '/duos', '/ski', '/voorspellingen', '/uitgaven', '/profiel', '/beheer']
 
 export function Layout() {
   const { pathname } = useLocation()
