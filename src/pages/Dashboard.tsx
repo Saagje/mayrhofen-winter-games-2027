@@ -89,7 +89,7 @@ export default function Dashboard() {
       <Link to="/klassement" className="mb-5 grid grid-cols-3 gap-3">
         <div className="card p-4 text-center">
           <p className="text-xs font-semibold text-ice-300">Positie</p>
-          <p className="h-display text-3xl">{mine ? (medalFor(mine.rank) ?? `#${mine.rank}`) : '–'}</p>
+          <p className="h-display text-3xl">{mine && mine.points > 0 ? (medalFor(mine.rank) ?? `#${mine.rank}`) : '–'}</p>
         </div>
         <div className="card p-4 text-center">
           <p className="text-xs font-semibold text-ice-300">Punten</p>
