@@ -132,6 +132,7 @@ Beheer → **Export**: volledige back-up (JSON), eindklassement als CSV (opent i
 ## Huidige installatie
 - Website: **https://mayrhofen-winter-games-2027.vercel.app**
 - Supabase-project: **Mayrhofen** (Frankfurt)
+- 12 deelnemers op alfabetische volgorde; **Faissal** (deelnemer 1) is beheerder. Pincodes staan in `pincodes.txt` en in de app onder Beheer → Deelnemers.
 - Vercel is (nog) niet automatisch gekoppeld aan GitHub. Wil je dat elke wijziging in de repository automatisch online komt? Installeer dan de [Vercel GitHub-app](https://github.com/apps/vercel) op deze repository en koppel hem bij Vercel → Project → Settings → Git.
 
 ## Problemen oplossen
