@@ -129,6 +129,21 @@ Beheer → **Export**: volledige back-up (JSON), eindklassement als CSV (opent i
 - **Uitspraken**: iedereen kan een uitspraak noteren en liken. De top 3 komt terug op de finaleavond.
 - **Domme dingen**: iedereen zet acties op de lijst. Op de laatste avond: **Beheer → Finale & instellingen → Domme dingen — eindstemming** → *Stemming openen*. Iedereen heeft één anonieme stem (niet op een eigen item, wel op iets wat jij zelf deed). Daarna *Sluiten* en *Publiceren*: de uitslag verschijnt in de app en op de finaleavond.
 
+### Spellen: opdrachten, bingo, duels, drankjes en boetepot
+- **Dagopdrachten**: voor elke vakantiedag staat er al een opdracht klaar (aan te passen via **Beheer → Spellen & meldingen**). Een opdracht wordt pas op zijn dag zichtbaar. Deelnemers leveren in met een foto; jij keurt goed op de pagina Dagopdrachten. Goedgekeurd = punten (standaard 3).
+- **Vakantiebingo**: iedereen krijgt een eigen 4x4-kaart. Afstrepen kan alleen tijdens de vakantie. Eerste drie met een volle rij: 5/3/1 punten, eerste drie met een volle kaart: 10/6/3. Vakjes beheren en kaarten opnieuw schudden via Beheer → Spellen & meldingen.
+- **Duels**: iemand daagt een ander uit met een inzet van 1–5 punten. Na acceptatie stemt de rest van de groep; een van de duellisten (of jij) rondt af. Winnaar +inzet, verliezer −inzet.
+- **Drankjesteller**: puur voor de lol, telt niet mee voor het klassement. Een avond loopt tot 06:00.
+- **Boetepot**: iedereen kan boetes uitdelen; jij markeert wie betaald heeft. Boetesoorten pas je aan via Beheer → Spellen & meldingen.
+- **Weer**: het dashboard toont de temperatuur in Mayrhofen (Open-Meteo).
+- **Wrapped**: op de laatste dag krijgt iedereen een persoonlijk weekoverzicht (Meer → Jouw week), te delen als afbeelding.
+
+### Pushmeldingen
+- Iedereen zet meldingen zelf aan via het dashboard of **Meer**. Op een iPhone moet de app eerst op het beginscherm staan (iOS 16.4 of nieuwer).
+- Meldingen gaan uit bij: stemronde open, uitslag, mededeling, ochtendvragen (dagelijks 08:00), opdracht van de dag (08:00), duels, boetes, bingo's en nieuwe domme dingen.
+- Testen: Beheer → Spellen & meldingen → Test.
+- Techniek: de database stuurt via pg_net een bericht naar `/api/push` op Vercel (Vercel-variabelen `VITE_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_SECRET`). Het adres en geheim staan in de tabel `private.push_config`.
+
 ## Huidige installatie
 - Website: **https://mayrhofen-winter-games-2027.vercel.app**
 - Supabase-project: **Mayrhofen** (Frankfurt)

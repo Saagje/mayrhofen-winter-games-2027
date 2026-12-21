@@ -94,7 +94,7 @@ export default function Wrapped() {
   const dumbCount = d.dumb.filter((x) => x.participant_id === who).length
 
   const stats: Stat[] = [
-    { emoji: medalFor(st?.rank ?? 99) ?? '🏁', title: 'Eindklassement', big: st && st.points > 0 ? `#${st.rank}` : '–', sub: `${st?.points ?? 0} punten`, color: 'from-orange-500 to-gold' },
+    { emoji: (st && st.points > 0 && medalFor(st.rank)) || '🏁', title: 'Eindklassement', big: st && st.points > 0 ? `#${st.rank}` : '–', sub: `${st?.points ?? 0} punten`, color: 'from-orange-500 to-gold' },
     { emoji: '⛷️', title: 'Op de latten', big: `${num(km, 0)} km`, sub: `${num(vert)} hoogtemeters · ${runs} afdalingen${kmRank && km > 0 ? ` · #${kmRank} van de groep` : ''}`, color: 'from-ice-400 to-blue-600' },
     ...(bestDay ? [{ emoji: '🔥', title: 'Beste skidag', big: `${num(Number(bestDay.km), 1)} km`, sub: formatDay(bestDay.day), color: 'from-blue-600 to-indigo-700' }] : []),
     ...(wins.length ? [{ emoji: '🏅', title: 'Stemrondes gewonnen', big: `${wins.length}×`, sub: favCat ? `Vaakst: ${d.cats.get(favCat[0])?.emoji} ${d.cats.get(favCat[0])?.name}` : undefined, color: 'from-gold to-orange-500' }] : []),

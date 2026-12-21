@@ -28,7 +28,7 @@ export default function Challenges() {
   const thumbs = useSignedUrls(data.data ? [...data.data.photos.values()].map((p) => p.thumb_path) : [])
   if (!data.data) return <Spinner />
   const { ch, subs, photos } = data.data
-  const visible = me?.is_admin ? ch : ch.filter((c) => c.day <= today)
+  const visible = [...ch.filter((c) => c.day <= today), ...(me?.is_admin ? ch.filter((c) => c.day > today).reverse() : [])]
 
   async function review(s: ChallengeSub, status: ChallengeSub['status']) {
     const r = await supabase.from('challenge_submissions').update({ status, reviewed_at: new Date().toISOString() }).eq('id', s.id)
