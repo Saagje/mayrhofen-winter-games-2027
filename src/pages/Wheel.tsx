@@ -17,7 +17,7 @@ export default function Wheel() {
   const [result, setResult] = useState<{ text: string; target: string } | null>(null)
   const rotRef = useRef(0)
   const data = useLive(['wheel_items', 'wheel_spins'], async () => {
-    const [items, spins] = await Promise.all([q(supabase.from('wheel_items').select('*').eq('active', true).order('created_at')), q(supabase.from('wheel_spins').select('*').order('created_at', { ascending: false }).limit(30))])
+    const [items, spins] = await Promise.all([q(supabase.from('wheel_items').select('*').eq('active', true).order('created_at').order('id')), q(supabase.from('wheel_spins').select('*').order('created_at', { ascending: false }).limit(30))])
     return { items: items as WheelItem[], spins: spins as WheelSpin[] }
   })
   if (!data.data) return <Spinner />
@@ -73,8 +73,8 @@ export default function Wheel() {
             <svg viewBox="0 0 300 300" className="h-full w-full drop-shadow-2xl" style={{ transform: `rotate(${rot}deg)`, transition: busy ? 'transform 4s cubic-bezier(.17,.67,.21,1)' : 'none' }}>
               {items.map((it, i) => (
                 <g key={it.id}>
-                  <path d={seg(i)} fill={COLORS[i % COLORS.length]} stroke="#040b1c" strokeWidth="1.5" />
-                  <text x={R} y={R} fill="#fff" fontSize="13" fontWeight="800" textAnchor="middle" transform={`rotate(${i * a + a / 2} ${R} ${R}) translate(0 ${-R * 0.78})`}>{i + 1}</text>
+                  <path d={seg(i)} fill={COLORS[i % COLORS.length]} stroke="#040b1c" strokeWidth={n > 36 ? 0.4 : 1.5} />
+                  {n <= 36 && <text x={R} y={R} fill="#fff" fontSize="13" fontWeight="800" textAnchor="middle" transform={`rotate(${i * a + a / 2} ${R} ${R}) translate(0 ${-R * 0.78})`}>{i + 1}</text>}
                 </g>
               ))}
               <circle cx={R} cy={R} r="26" fill="#08142e" stroke="#fff" strokeWidth="3" />
