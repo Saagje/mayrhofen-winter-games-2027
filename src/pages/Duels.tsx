@@ -53,7 +53,7 @@ export default function Duels() {
     <div>
       {confirm.node}
       <PageHeader title="Duels" subtitle="Daag iemand uit" icon={<Swords className="text-ice-300" />} right={<button className="btn-primary btn-sm" onClick={() => setOpen(true)}><Plus size={18} /> Uitdagen</button>} />
-      <p className="mb-3 px-1 text-sm text-white/60">Daag iemand uit voor een race, een weddenschap of wat dan ook. De rest van de groep stemt wie er wint. De winnaar krijgt de inzet aan punten, de verliezer verliest ze.</p>
+      <p className="mb-3 px-1 text-sm text-white/60">Daag iemand uit voor een race, een weddenschap of wat dan ook. Wie verliest, tikt op “Ik heb verloren” en het duel is meteen klaar. Zijn jullie het niet eens? Dan stemt de rest van de groep. De winnaar krijgt de inzet aan punten, de verliezer verliest ze.</p>
       {top.length > 0 && (
         <div className="card mb-3 flex gap-3 overflow-x-auto p-3">
           {top.map(([pid, r]) => (
@@ -105,6 +105,9 @@ export default function Duels() {
                       <button className="btn-primary btn-sm flex-1" onClick={() => call('respond_duel', { p_duel: d.id, p_accept: true }, 'Duel geaccepteerd 🔥')}>Accepteren</button>
                       <button className="btn-ghost btn-sm flex-1" onClick={() => call('respond_duel', { p_duel: d.id, p_accept: false }, 'Duel geweigerd')}>Weigeren 🐔</button>
                     </>
+                  )}
+                  {d.status === 'geaccepteerd' && iAmIn && (
+                    <button className="btn-ghost btn-sm flex-1" onClick={async () => (await confirm.ask(`Geef je toe dat je verloren hebt? ${byId.get(meId === d.challenger_id ? d.opponent_id : d.challenger_id)?.name ?? 'De ander'} krijgt dan meteen ${d.stake} punten en jij verliest er ${d.stake}.`)) && call('concede_duel', { p_duel: d.id }, 'Sportief! Duel afgerond 🏳️')}>Ik heb verloren 🏳️</button>
                   )}
                   {d.status === 'geaccepteerd' && (iAmIn || me?.is_admin) && (
                     <button className="btn-primary btn-sm flex-1" onClick={async () => (await confirm.ask(`Duel afronden? De stand is ${va}–${vb}.`)) && call('close_duel', { p_duel: d.id }, 'Duel afgerond')}>Afronden ({va}–{vb})</button>
