@@ -25,7 +25,7 @@ Voor 18 personen en een week vakantie is dat ruim voldoende. Foto's worden autom
 
 ### Stap 2. Database installeren
 1. Open in Supabase links **SQL Editor** → **New query**.
-2. Open in de GitHub-repository het bestand `supabase/migrations/20261217000001_schema.sql`, kopieer de **volledige inhoud**, plak het in de SQL Editor en klik **Run**. Je moet "Success. No rows returned" zien.
+2. Voer de bestanden in de map `supabase/migrations/` **op volgorde** uit (oudste datum eerst): open het bestand, kopieer de **volledige inhoud**, plak het in de SQL Editor en klik **Run**. Je moet telkens "Success. No rows returned" zien.
 3. Maak een nieuwe query, plak de inhoud van `supabase/seed.sql` en klik **Run**.
    Onderaan verschijnt een tabel met de **18 deelnemers en hun pincodes**. Deelnemer 1 (Daan) is de beheerder. **Noteer de pincode van deelnemer 1** — daarmee log je straks in als beheerder. (Je kunt alle pincodes later ook in de app terugzien onder Beheer → Deelnemers.)
 4. *(Optioneel, om te oefenen)* Plak de inhoud van `supabase/testdata.sql` en klik **Run**. Dit voegt fictieve skidagen, een stemronde, voorspellingen en uitgaven toe. Wis ze vóór vertrek via **Beheer → Finale & instellingen → Alle spelgegevens wissen**.
@@ -123,6 +123,11 @@ Iedereen kan uitgaven toevoegen (wie betaalde, voor wie). Wijzigen/verwijderen k
 Beheer → **Export**: volledige back-up (JSON), eindklassement als CSV (opent in Excel) of losse tabellen. Doe dit na de vakantie voor de herinnering.
 
 ---
+
+## Huidige installatie
+- Website: **https://mayrhofen-winter-games-2027.vercel.app**
+- Supabase-project: **Mayrhofen** (Frankfurt)
+- Vercel is (nog) niet automatisch gekoppeld aan GitHub. Wil je dat elke wijziging in de repository automatisch online komt? Installeer dan de [Vercel GitHub-app](https://github.com/apps/vercel) op deze repository en koppel hem bij Vercel → Project → Settings → Git.
 
 ## Problemen oplossen
 
