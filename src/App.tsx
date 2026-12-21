@@ -20,7 +20,22 @@ const Finale = lazy(() => import('./pages/Finale'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
 
 function Gate() {
-  const { ready, meId, me } = useApp()
+  const { ready, meId, me, loadError, logout } = useApp()
+  if (loadError)
+    return (
+      <div className="grid min-h-dvh place-items-center p-6">
+        <Backdrop />
+        <div className="card max-w-md p-6 text-center">
+          <p className="mb-2 text-4xl">🌨️</p>
+          <p className="mb-1 font-bold">Kan de gegevens niet laden</p>
+          <p className="mb-4 text-sm text-white/60">{loadError}</p>
+          <div className="flex gap-2">
+            <button className="btn-primary flex-1" onClick={() => location.reload()}>Opnieuw proberen</button>
+            <button className="btn-ghost flex-1" onClick={logout}>Uitloggen</button>
+          </div>
+        </div>
+      </div>
+    )
   if (!ready)
     return (
       <div className="grid min-h-dvh place-items-center">

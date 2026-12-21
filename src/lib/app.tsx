@@ -17,6 +17,7 @@ type AppState = {
   days: string[]
   dayNumber: number | null
   ready: boolean
+  loadError: string | null
   refreshMe: () => Promise<void>
   logout: () => Promise<void>
 }
@@ -97,10 +98,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       days: settings ? tripDays(settings.trip_start, settings.trip_end) : [],
       dayNumber: settings ? tripDayNumber(today, settings.trip_start, settings.trip_end) : null,
       ready: authReady && (!meId || (!!base.data && ledger.data !== null)),
+      loadError: meId ? base.error ?? ledger.error : null,
       refreshMe,
       logout,
     }
-  }, [session, meId, base.data, ledger.data, today, authReady, refreshMe, logout])
+  }, [session, meId, base.data, ledger.data, base.error, ledger.error, today, authReady, refreshMe, logout])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
