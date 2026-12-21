@@ -80,11 +80,12 @@ export default function MapPage() {
     }
   }, [data.data, byId])
 
-  // Eigen deelstatus uit de database
+  // Eigen deelstatus: alleen op het toestel waar het delen is gestart wordt de locatie gevolgd.
+  const mineShared = data.data?.loc.find((l) => l.participant_id === meId)
   useEffect(() => {
-    const mine = data.data?.loc.find((l) => l.participant_id === meId)
-    if (mine && watch.current === null && sharing === null) setSharing(Math.max(1, Math.round((Date.parse(mine.expires_at) - Date.now()) / 60000)))
-  }, [data.data, meId, sharing])
+    const until = Number(localStorage.getItem('mwg-share-until') ?? 0)
+    if (mineShared && until > Date.now() && watch.current === null && sharing === null) setSharing(Math.max(5, Math.round((until - Date.now()) / 60000)))
+  }, [mineShared, sharing])
 
   // Locatie bijwerken zolang er gedeeld wordt en de app open is
   useEffect(() => {
@@ -109,12 +110,14 @@ export default function MapPage() {
   }, [sharing])
 
   function startShare(min: number) {
+    localStorage.setItem('mwg-share-until', String(Date.now() + min * 60000))
     lastSent.current = 0
     setSharing(min)
     setShareOpen(false)
     toast(`Je locatie wordt ${min >= 60 ? `${min / 60} uur` : `${min} min`} gedeeld 📍`)
   }
   async function stopShare() {
+    localStorage.removeItem('mwg-share-until')
     setSharing(null)
     await supabase.rpc('stop_location')
     toast('Locatie delen gestopt')
@@ -167,7 +170,7 @@ export default function MapPage() {
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-2">
-        {sharing !== null ? (
+        {sharing !== null || mineShared ? (
           <button className="btn bg-green-600" onClick={stopShare}><Navigation size={16} /> Stop delen</button>
         ) : (
           <button className="btn-primary" onClick={() => setShareOpen(true)}><Navigation size={16} /> Deel locatie</button>
