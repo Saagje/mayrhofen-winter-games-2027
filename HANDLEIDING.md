@@ -125,7 +125,7 @@ Beheer → **Export**: volledige back-up (JSON), eindklassement als CSV (opent i
 ---
 
 ### Ochtendvragen, uitspraken en domme dingen
-- **Ochtendvragen**: vanaf dag 2 staan elke ochtend dezelfde vragen over de avond ervoor klaar. Invullen kan tot 12:00 uur (Oostenrijkse tijd); daarna ziet iedereen de uitslag. Wie wat koos blijft geheim. Geen punten, puur voor de lol. Vragen en eindtijd aanpassen: **Beheer → Ochtend**.
+- **Ochtendvragen**: vanaf dag 2 staan elke ochtend dezelfde vragen over de avond ervoor klaar. Invullen kan tot 12:00 uur (Oostenrijkse tijd); daarna ziet iedereen de uitslag. Wie wat koos blijft geheim. Geen punten, puur voor de lol. Vragen en eindtijd aanpassen: **Beheer → Ochtendvragen**.
 - **Uitspraken**: iedereen kan een uitspraak noteren en liken. De top 3 komt terug op de finaleavond.
 - **Domme dingen**: iedereen zet acties op de lijst. Op de laatste avond: **Beheer → Finale & instellingen → Domme dingen — eindstemming** → *Stemming openen*. Iedereen heeft één anonieme stem (niet op een eigen item, wel op iets wat jij zelf deed). Daarna *Sluiten* en *Publiceren*: de uitslag verschijnt in de app en op de finaleavond.
 
