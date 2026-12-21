@@ -209,5 +209,64 @@ const deact = await u3.c.from('participants').select('id')
 ok((deact.data ?? []).length === 0, 'Gedeactiveerde deelnemer verliest toegang')
 await admin.c.from('participants').update({ active: true }).eq('id', u3.id)
 
+
+// 12. Ochtendvragen (vakantie tijdelijk rond vandaag zetten)
+const todayV = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vienna' }).format(new Date())
+sql(`update public.settings set trip_start = current_date - 1, trip_end = current_date + 3, morning_deadline = '23:59' where id = 1`)
+const mq = (await u2.c.from('morning_questions').select('*').order('sort')).data
+ok(mq.length === 8, `8 ochtendvragen aanwezig (${mq.length})`)
+const ma1 = await u2.c.rpc('save_morning_answer', { p_day: todayV, p_question: mq[0].id, p_answer: u2.id })
+ok(ma1.data?.ok === true, 'Ochtendvraag beantwoorden (ook op jezelf)')
+const ma2 = await u2.c.rpc('save_morning_answer', { p_day: todayV, p_question: mq[0].id, p_answer: u3.id })
+ok(ma2.data?.ok === true, 'Antwoord wijzigen vóór de deadline')
+await u3.c.rpc('save_morning_answer', { p_day: todayV, p_question: mq[0].id, p_answer: u3.id })
+const direct2 = await u2.c.from('morning_answers').select('*')
+ok((direct2.data ?? []).length === 0, 'Antwoorden van anderen niet rechtstreeks leesbaar')
+const early2 = await u2.c.rpc('morning_results', { p_day: todayV })
+ok((early2.data ?? []).length === 0, 'Uitslag verborgen vóór de deadline')
+const part = await u2.c.rpc('morning_participation', { p_day: todayV })
+ok(part.data === 2, 'Deelname-teller = 2')
+sql(`update public.settings set morning_deadline = '00:00' where id = 1`)
+const late2 = await u2.c.rpc('save_morning_answer', { p_day: todayV, p_question: mq[1].id, p_answer: u3.id })
+ok(late2.data?.ok === false, 'Na de deadline niet meer invullen')
+const res2 = (await u2.c.rpc('morning_results', { p_day: todayV })).data
+ok(res2.length === 1 && res2[0].votes === 2 && res2[0].answer_id === u3.id, 'Uitslag na deadline: 2 stemmen op deelnemer 3')
+
+// 13. Uitspraken
+const qu = await u2.c.from('quotes').insert({ quote: 'Dit is een blauwe piste hoor', speaker_id: u3.id, added_by: u2.id }).select().single()
+ok(!qu.error, 'Uitspraak noteren')
+const qu2 = await u2.c.from('quotes').insert({ quote: 'nep', added_by: u3.id })
+ok(!!qu2.error, 'Uitspraak namens ander noteren geweigerd')
+const qdel = await u3.c.from('quotes').delete().eq('id', qu.data.id).select()
+ok((qdel.data ?? []).length === 0, 'Ander kan uitspraak niet verwijderen')
+const ql = await u3.c.from('quote_likes').insert({ quote_id: qu.data.id, participant_id: u3.id })
+ok(!ql.error, 'Uitspraak liken')
+
+// 14. Domme dingen
+const dt1 = (await u2.c.from('dumb_things').insert({ description: 'Skischoenen aan de verkeerde voet', participant_id: u3.id, added_by: u2.id }).select().single()).data
+const dt2 = (await u3.c.from('dumb_things').insert({ description: 'Lift de verkeerde kant op', participant_id: u2.id, added_by: u3.id }).select().single()).data
+ok(dt1 && dt2, 'Domme dingen toevoegen')
+const dv0 = await u2.c.rpc('cast_dumb_vote', { p_item: dt1.id })
+ok(dv0.data?.ok === false, 'Stemmen kan pas als de stemming open is')
+const dset = await u2.c.from('settings').update({ dumb_voting: 'open' }).eq('id', 1).select()
+ok((dset.data ?? []).length === 0, 'Deelnemer kan stemming niet openen')
+await admin.c.from('settings').update({ dumb_voting: 'open' }).eq('id', 1)
+const dadd = await u2.c.from('dumb_things').insert({ description: 'te laat', added_by: u2.id })
+ok(!!dadd.error, 'Tijdens stemming niets meer toevoegen')
+const dvOwn = await u2.c.rpc('cast_dumb_vote', { p_item: dt2.id })
+ok(dvOwn.data?.ok === false, 'Niet op je eigen domme actie stemmen')
+const dv1 = await u2.c.rpc('cast_dumb_vote', { p_item: dt1.id })
+ok(dv1.data?.ok === true, 'Stem op domme actie')
+const dv2 = await u2.c.rpc('cast_dumb_vote', { p_item: dt1.id })
+ok(dv2.data?.ok === false, 'Maar één stem per persoon')
+await admin.c.rpc('cast_dumb_vote', { p_item: dt1.id })
+const dr0 = (await u2.c.rpc('dumb_results')).data
+ok(dr0.length === 0, 'Uitslag domme dingen verborgen tijdens stemming')
+await admin.c.from('settings').update({ dumb_voting: 'gepubliceerd' }).eq('id', 1)
+const dr1 = (await u2.c.rpc('dumb_results')).data
+ok(dr1.length === 1 && dr1[0].votes === 2, 'Uitslag na bekendmaking: 2 stemmen')
+const wipe = await admin.c.rpc('admin_clear_game_data')
+ok(!wipe.error, `Alle spelgegevens wissen werkt ${wipe.error?.message ?? ''}`)
+
 console.log(fails ? `\n${fails} test(s) mislukt` : '\nAlle tests geslaagd')
 process.exit(fails ? 1 : 0)

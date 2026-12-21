@@ -18,6 +18,9 @@ const Profile = lazy(() => import('./pages/Profile'))
 const More = lazy(() => import('./pages/More'))
 const Finale = lazy(() => import('./pages/Finale'))
 const Admin = lazy(() => import('./pages/admin/Admin'))
+const Morning = lazy(() => import('./pages/Morning'))
+const Quotes = lazy(() => import('./pages/Quotes'))
+const DumbThings = lazy(() => import('./pages/DumbThings'))
 
 function Gate() {
   const { ready, meId, me, loadError, logout } = useApp()
@@ -61,6 +64,9 @@ function Gate() {
           <Route path="uitgaven" element={<Expenses />} />
           <Route path="profiel/:id?" element={<Profile />} />
           <Route path="meer" element={<More />} />
+          <Route path="ochtend" element={<Morning />} />
+          <Route path="uitspraken" element={<Quotes />} />
+          <Route path="domme-dingen" element={<DumbThings />} />
           <Route path="beheer" element={<Admin />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

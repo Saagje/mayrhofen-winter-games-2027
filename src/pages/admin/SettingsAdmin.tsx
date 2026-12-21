@@ -21,6 +21,14 @@ export function SettingsAdmin() {
     if (on) await rpc('admin_announce', { p_message: '🎉 De Finaleavond is begonnen! Open de Awardshow.' }).catch(() => {})
     toast(on ? 'Finaleavond geactiveerd 🎉' : 'Finaleavond uitgezet')
   }
+  async function setDumb(status: string, question: string) {
+    if (!(await confirm.ask(question))) return
+    const r = await supabase.from('settings').update({ dumb_voting: status }).eq('id', 1)
+    if (r.error) return toast(errMsg(r.error), 'err')
+    if (status === 'open') await rpc('admin_announce', { p_message: '🤦 De stemming over de domste actie van de vakantie is geopend!' }).catch(() => {})
+    if (status === 'gepubliceerd') await rpc('admin_announce', { p_message: '🏆 De domste actie van de vakantie is bekend!' }).catch(() => {})
+    toast('Bijgewerkt')
+  }
   async function announce(e: React.FormEvent) {
     e.preventDefault()
     if (!msg.trim()) return
@@ -64,6 +72,19 @@ export function SettingsAdmin() {
           <div className="flex flex-wrap gap-2">
             <button className={settings?.finale_active ? 'btn-ghost' : 'btn-primary'} onClick={toggleFinale}><PartyPopper size={18} /> {settings?.finale_active ? 'Finale uitzetten' : 'Finaleavond activeren'}</button>
             <Link to="/finale" className="btn-ghost"><Tv size={18} /> {settings?.finale_active ? 'Open Awardshow' : 'Voorvertoning'}</Link>
+          </div>
+        </div>
+      </Section>
+      <Section title="Domme dingen — eindstemming">
+        <div className="card p-4">
+          <p className="mb-3 text-sm text-white/70">Status: <b>{settings?.dumb_voting}</b>. Zodra de stemming open is, kan niemand meer items toevoegen. Iedereen heeft één anonieme stem.</p>
+          <div className="flex flex-wrap gap-2">
+            {settings?.dumb_voting === 'dicht' && <button className="btn-primary btn-sm" onClick={() => setDumb('open', 'De stemming over de domme-dingenlijst openen?')}>Stemming openen</button>}
+            {settings?.dumb_voting === 'open' && <button className="btn-primary btn-sm" onClick={() => setDumb('gesloten', 'De stemming sluiten?')}>Stemming sluiten</button>}
+            {settings?.dumb_voting === 'open' && <button className="btn-ghost btn-sm" onClick={() => setDumb('dicht', 'Terug naar verzamelen? Uitgebrachte stemmen blijven staan.')}>Terug naar verzamelen</button>}
+            {settings?.dumb_voting === 'gesloten' && <button className="btn-primary btn-sm" onClick={() => setDumb('gepubliceerd', 'De uitslag aan iedereen tonen?')}>Uitslag bekendmaken 🏆</button>}
+            {settings?.dumb_voting === 'gesloten' && <button className="btn-ghost btn-sm" onClick={() => setDumb('open', 'Stemming heropenen?')}>Heropenen</button>}
+            {settings?.dumb_voting === 'gepubliceerd' && <button className="btn-ghost btn-sm" onClick={() => setDumb('gesloten', 'Uitslag weer verbergen?')}>Uitslag verbergen</button>}
           </div>
         </div>
       </Section>

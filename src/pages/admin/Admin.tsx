@@ -13,8 +13,9 @@ import { ModerationAdmin } from './ModerationAdmin'
 import { SettingsAdmin } from './SettingsAdmin'
 import { ExportAdmin } from './ExportAdmin'
 import { LogAdmin } from './LogAdmin'
+import { MorningAdmin } from './MorningAdmin'
 
-type Tab = 'deelnemers' | 'rondes' | 'categorieen' | 'voorspellingen' | 'statistieken' | 'punten' | 'moderatie' | 'finale' | 'export' | 'logboek'
+type Tab = 'ochtend' | 'deelnemers' | 'rondes' | 'categorieen' | 'voorspellingen' | 'statistieken' | 'punten' | 'moderatie' | 'finale' | 'export' | 'logboek'
 
 export default function Admin() {
   const { me } = useApp()
@@ -28,6 +29,7 @@ export default function Admin() {
         onChange={setTab}
         options={[
           { value: 'rondes', label: 'Stemrondes' },
+          { value: 'ochtend', label: 'Ochtendvragen' },
           { value: 'deelnemers', label: 'Deelnemers' },
           { value: 'voorspellingen', label: 'Voorspellingen' },
           { value: 'punten', label: 'Punten & awards' },
@@ -39,6 +41,7 @@ export default function Admin() {
           { value: 'logboek', label: 'Logboek' },
         ]}
       />
+      {tab === 'ochtend' && <MorningAdmin />}
       {tab === 'deelnemers' && <ParticipantsAdmin />}
       {tab === 'rondes' && <RoundsAdmin />}
       {tab === 'categorieen' && <CategoriesAdmin />}

@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom'
-import { MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
+import { Sunrise, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { Avatar, PageHeader, toast } from '../components/ui'
 
 export default function More() {
   const { me, logout, settings } = useApp()
   const items = [
+    { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen', sub: 'Elke ochtend: wie deed wat gisteravond?' },
+    { to: '/uitspraken', icon: MessageSquareQuote, label: 'Uitspraken', sub: 'Het gouden boekje met quotes' },
+    { to: '/domme-dingen', icon: Frown, label: 'Domme dingen', sub: settings?.dumb_voting === 'open' ? 'Stemming is open!' : 'De lijst der schande' },
     { to: '/ski', icon: MountainSnow, label: 'Skistatistieken', sub: 'Invoeren en dag-/weekklassementen' },
     { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellingen', sub: 'Wie wordt de pistenkoning?' },
     { to: '/uitgaven', icon: Wallet, label: 'Uitgaven', sub: 'Wie betaalt wat' },

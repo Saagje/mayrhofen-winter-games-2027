@@ -16,6 +16,8 @@ export type Settings = {
   trip_end: string
   finale_active: boolean
   announcement: string | null
+  morning_deadline: string
+  dumb_voting: 'dicht' | 'open' | 'gesloten' | 'gepubliceerd'
 }
 
 export type SkiStat = {
@@ -57,3 +59,8 @@ export type ExpenseShare = { expense_id: string; participant_id: string; share_c
 
 export type Activity = { id: number; created_at: string; participant_id: string | null; kind: string; message: string; link: string | null }
 export type AuditRow = { id: number; created_at: string; actor_id: string | null; action: string; table_name: string | null; record_id: string | null; details: unknown }
+
+export type MorningQuestion = { id: string; question: string; sort: number; active: boolean }
+export type Quote = { id: string; quote: string; speaker_id: string | null; context: string | null; added_by: string; day: string; created_at: string }
+export type QuoteLike = { quote_id: string; participant_id: string }
+export type DumbThing = { id: string; description: string; participant_id: string | null; added_by: string; day: string; created_at: string }

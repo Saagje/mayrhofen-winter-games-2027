@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { Vote, MountainSnow, Camera, Wallet, Trophy, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
+import { Frown, Sunrise, MessageSquareQuote, Vote, MountainSnow, Camera, Wallet, Trophy, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
 import { useApp } from '../lib/app'
-import { useLive } from '../hooks/useLive'
+import { useLive, useNow } from '../hooks/useLive'
 import { supabase, q } from '../lib/supabase'
 import { computeStandings } from '../lib/standings'
 import type { Activity, Photo, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
@@ -10,6 +10,7 @@ import { Avatar, Section, medalFor } from '../components/ui'
 import { formatDay, minutesToText, timeAgo } from '../lib/time'
 import { num } from '../lib/format'
 import { useSignedUrls } from '../hooks/useSignedUrls'
+import { morningOpen } from './Morning'
 
 export default function Dashboard() {
   const { me, meId, participants, byId, ledger, settings, today, dayNumber, days } = useApp()
@@ -45,6 +46,8 @@ export default function Dashboard() {
   const thumbs = useSignedUrls((data.data?.photos ?? []).map((p) => p.thumb_path))
   const skiToday = data.data?.ski.find((s) => s.day === today)
   const skiTotal = (data.data?.ski ?? []).reduce((a, s) => ({ km: a.km + Number(s.km), vertical: a.vertical + s.vertical_m, runs: a.runs + s.runs, min: a.min + s.ski_minutes }), { km: 0, vertical: 0, runs: 0, min: 0 })
+  const now = useNow(60_000)
+  const morning = !!settings && morningOpen(today, settings.trip_start, settings.trip_end, settings.morning_deadline ?? '12:00', now)
   const before = settings && today < settings.trip_start
   const after = settings && today > settings.trip_end
 
@@ -101,6 +104,23 @@ export default function Dashboard() {
         </div>
       </Link>
 
+      {morning && (
+        <Link to="/ochtend" className="mb-3 flex items-center gap-3 rounded-3xl bg-gradient-to-r from-gold to-orange-500 p-4 text-navy-900 shadow-[0_10px_30px_rgba(246,197,68,.25)]">
+          <Sunrise size={28} />
+          <div className="flex-1">
+            <p className="font-bold">Goedemorgen! ☀️ Ochtendvragen</p>
+            <p className="text-sm text-navy-900/80">Wie deed wat gisteravond? Invullen tot {settings?.morning_deadline?.slice(0, 5)}</p>
+          </div>
+          <ChevronRight />
+        </Link>
+      )}
+      {settings?.dumb_voting === 'open' && (
+        <Link to="/domme-dingen" className="mb-3 flex items-center gap-3 rounded-3xl bg-gradient-to-r from-orange-500 to-orange-600 p-4 shadow-lg">
+          <span className="text-2xl">🤦</span>
+          <div className="flex-1"><p className="font-bold">Stem op het domste ding van de vakantie</p></div>
+          <ChevronRight />
+        </Link>
+      )}
       {/* Actieve stemrondes */}
       {data.data?.open.length ? (
         <Section title="Actieve stemrondes">
@@ -126,6 +146,9 @@ export default function Dashboard() {
             { to: '/fotos', icon: Camera, label: "Foto's" },
             { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellen' },
             { to: '/uitgaven', icon: Wallet, label: 'Uitgaven' },
+            { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen' },
+            { to: '/uitspraken', icon: MessageSquareQuote, label: 'Uitspraken' },
+            { to: '/domme-dingen', icon: Frown, label: 'Domme dingen' },
             { to: '/klassement', icon: Trophy, label: 'Klassement' },
           ].map(({ to, icon: Icon, label }) => (
             <Link key={to} to={to} className="card flex flex-col items-center gap-1.5 py-4 text-xs font-semibold transition active:scale-95">

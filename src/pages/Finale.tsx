@@ -5,9 +5,9 @@ import confetti from 'canvas-confetti'
 import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
 import { useSignedUrls } from '../hooks/useSignedUrls'
-import { supabase, q } from '../lib/supabase'
+import { supabase, q, rpc } from '../lib/supabase'
 import { computeStandings, rankBy } from '../lib/standings'
-import type { Photo, PhotoLike, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
+import type { DumbThing, Photo, PhotoLike, Quote, QuoteLike, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
 import { Avatar, Spinner, medalFor, ringFor } from '../components/ui'
 import { Podium } from '../components/Podium'
 import { Backdrop } from '../components/Mountains'
@@ -29,22 +29,26 @@ export default function Finale() {
   const { settings, me, participants, ledger, today, byId } = useApp()
   const [step, setStep] = useState(0)
   const data = useLive(['ski_stats', 'round_results', 'photos', 'photo_likes', 'vote_rounds'], async () => {
-    const [ski, results, rounds, cats, photos, likes] = await Promise.all([
+    const [ski, results, rounds, cats, photos, likes, quotes, qlikes, dumb, dumbRes] = await Promise.all([
       q(supabase.from('ski_stats').select('*')),
       q(supabase.from('round_results').select('*')),
       q(supabase.from('vote_rounds').select('*').eq('status', 'gepubliceerd')),
       q(supabase.from('vote_categories').select('*').order('sort')),
       q(supabase.from('photos').select('*')),
       q(supabase.from('photo_likes').select('photo_id,participant_id')),
+      q(supabase.from('quotes').select('*')),
+      q(supabase.from('quote_likes').select('*')),
+      q(supabase.from('dumb_things').select('*')),
+      rpc<{ dumb_thing_id: string; votes: number }[]>('dumb_results').catch(() => []),
     ])
     const pub = new Set((rounds as VoteRound[]).map((r) => r.id))
-    return { ski: ski as SkiStat[], results: (results as RoundResult[]).filter((r) => pub.has(r.round_id)), cats: cats as VoteCategory[], photos: photos as Photo[], likes: likes as PhotoLike[] }
+    return { ski: ski as SkiStat[], results: (results as RoundResult[]).filter((r) => pub.has(r.round_id)), cats: cats as VoteCategory[], photos: photos as Photo[], likes: likes as PhotoLike[], quotes: quotes as Quote[], qlikes: qlikes as QuoteLike[], dumb: dumb as DumbThing[], dumbRes }
   })
 
   const allowed = settings?.finale_active || me?.is_admin
   const standings = computeStandings(participants, ledger, { today })
-  const SLIDES = 9
-  const go = useCallback((d: number) => setStep((s) => Math.max(0, Math.min(SLIDES - 1, s + d))), [])
+  const [count, setCount] = useState(9)
+  const go = useCallback((d: number) => setStep((s) => Math.max(0, Math.min(count - 1, s + d))), [count])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -56,9 +60,9 @@ export default function Finale() {
   }, [go])
 
   useEffect(() => {
-    if (step === 7) boom(false)
-    if (step === 8) boom(true)
-  }, [step])
+    if (step === count - 2) boom(false)
+    if (step === count - 1) boom(true)
+  }, [step, count])
 
   const topLiked = (() => {
     if (!data.data) return []
@@ -107,6 +111,45 @@ export default function Finale() {
   const medals = (pid: string) => d.results.filter((r) => r.participant_id === pid).length
   const kmRanks = rankBy(participants.filter((p) => p.active), (p) => skiByP(p.id))
 
+  const topQuotes = d.quotes
+    .map((x) => ({ x, n: d.qlikes.filter((l) => l.quote_id === x.id).length }))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 3)
+  const dumbTop = [...d.dumbRes].sort((a, b) => b.votes - a.votes)
+  const dumbWinners = dumbTop.filter((r) => r.votes === dumbTop[0]?.votes).map((r) => ({ item: d.dumb.find((i) => i.id === r.dumb_thing_id), votes: r.votes })).filter((x) => x.item)
+  const extraSlides: ReactNode[] = []
+  if (topQuotes.length)
+    extraSlides.push(
+      <div key="q" className="w-full max-w-5xl">
+        <Title kicker="Het gouden boekje" title="Uitspraken van de week" />
+        <div className="grid gap-[2vmin]">
+          {topQuotes.map(({ x, n }, i) => (
+            <div key={x.id} className="card animate-pop p-[2.5vmin]" style={{ animationDelay: `${i * 400}ms` }}>
+              <p className="h-display text-[3.6vmin] leading-snug">“{x.quote}”</p>
+              <p className="mt-2 flex items-center gap-2 text-[2.2vmin] text-white/70">
+                {x.speaker_id && <Avatar p={byId.get(x.speaker_id)} size={36} />}— {x.speaker_id ? byId.get(x.speaker_id)?.name : 'onbekend'} <span className="ml-auto text-orange-400">❤ {n}</span>
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>,
+    )
+  if (dumbWinners.length && settings?.dumb_voting === 'gepubliceerd')
+    extraSlides.push(
+      <div key="dumb" className="max-w-5xl text-center">
+        <Title kicker="Met afstand" title="Domste actie van de vakantie" />
+        {dumbWinners.map(({ item, votes }) => (
+          <div key={item!.id} className="animate-pop mb-[3vmin] flex flex-col items-center">
+            <span className="text-[10vmin] leading-none">🤦</span>
+            <p className="h-display mt-2 text-[4.5vmin] leading-tight">{item!.description}</p>
+            {item!.participant_id && (
+              <div className="mt-3 flex items-center gap-3 text-[3vmin]"><Avatar p={byId.get(item!.participant_id)} size={72} ring="gold" /> {byId.get(item!.participant_id)?.name}</div>
+            )}
+            <p className="mt-2 text-[2.4vmin] text-orange-400">{votes} stemmen</p>
+          </div>
+        ))}
+      </div>,
+    )
   const slides: ReactNode[] = [
     // 0 intro
     <div key="0" className="text-center">
@@ -194,6 +237,7 @@ export default function Finale() {
         ))}
       </div>
     </div>,
+    ...extraSlides,
     // 6 eindklassement 4+
     <div key="6" className="w-full max-w-4xl">
       <Title kicker="Definitief" title="Eindklassement" />
@@ -230,6 +274,7 @@ export default function Finale() {
     </div>,
   ]
 
+  if (slides.length !== count) setTimeout(() => setCount(slides.length))
   return (
     <div className="relative flex min-h-dvh flex-col">
       <Backdrop />
@@ -241,7 +286,7 @@ export default function Finale() {
       <div key={step} className="animate-fade flex flex-1 items-center justify-center px-[3vmin] py-[2vmin]">{slides[step]}</div>
       <div className="safe-bottom flex justify-between p-4">
         <button onClick={() => go(-1)} disabled={step === 0} className="btn-ghost"><ChevronLeft /> Vorige</button>
-        <button onClick={() => go(1)} disabled={step === SLIDES - 1} className="btn-primary">Volgende <ChevronRight /></button>
+        <button onClick={() => go(1)} disabled={step === slides.length - 1} className="btn-primary">Volgende <ChevronRight /></button>
       </div>
     </div>
   )
