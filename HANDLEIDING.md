@@ -144,6 +144,15 @@ Beheer → **Export**: volledige back-up (JSON), eindklassement als CSV (opent i
 - Testen: Beheer → Spellen & meldingen → Test.
 - Techniek: de database stuurt via pg_net een bericht naar `/api/push` op Vercel (Vercel-variabelen `VITE_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `PUSH_SECRET`). Het adres en geheim staan in de tabel `private.push_config`.
 
+### Reisinfo, pistes, kaart, prestaties, rad en duo's
+- **Reisinfo** (Meer → Reisinfo): als beheerder pas je de blokken direct op de pagina aan (potloodje). Vul in elk geval het adres en het wifi-wachtwoord van het verblijf in.
+- **Pistes & condities**: live liften en pistes (dezelfde bron als de officiële skikaart van Mayrhofen), sneeuwhoogte op ±2000 m en het lawinebulletin van Tirol. Wordt elke 15 minuten ververst.
+- **Kaart**: iedereen kan vrijwillig 30 min, 1 uur of 3 uur zijn locatie delen (alleen bijgewerkt zolang de app openstaat) en favoriete plekken (hutten, pistes, bars, verzamelpunten) toevoegen en liken.
+- **GPX-import**: bij Ski invoeren kun je een GPX-bestand uit Slopes, Ski Tracks, Strava of Garmin inlezen; km, hoogtemeters, afdalingen en liften worden automatisch ingevuld.
+- **Prestaties**: 16 badges die automatisch worden behaald.
+- **Challengerad**: opdrachten beheren via Beheer → Spellen & meldingen. De server kiest de uitkomst.
+- **Duo-opdrachten**: elke ochtend om 08:00 automatisch nieuwe duo's met een opdracht (lijst in Beheer → Spellen & meldingen). Jij keurt inzendingen goed op de pagina Duo-opdrachten (2 punten per persoon). Je kunt ook handmatig (opnieuw) indelen.
+
 ## Huidige installatie
 - Website: **https://mayrhofen-winter-games-2027.vercel.app**
 - Supabase-project: **Mayrhofen** (Frankfurt)
