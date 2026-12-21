@@ -1,5 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { X, ArrowUp, ArrowDown } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { X, ArrowUp, ArrowDown, ChevronLeft } from 'lucide-react'
 import { avatarUrl } from '../lib/supabase'
 import type { Participant } from '../lib/types'
 
@@ -18,10 +20,26 @@ export function Avatar({ p, size = 40, ring }: { p?: Participant | null; size?: 
   )
 }
 
+const ROOT_PAGES = ['/', '/klassement', '/stemmen', '/fotos', '/meer']
+
+/** Terugknop voor subpagina's (in de geïnstalleerde app is er geen browserknop). */
+export function BackButton() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  if (ROOT_PAGES.includes(pathname)) return null
+  const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
+  return (
+    <button onClick={() => (canGoBack ? navigate(-1) : navigate('/meer'))} className="-ml-1 mb-1 flex items-center gap-0.5 rounded-full py-1 pr-2 text-sm font-semibold text-ice-300 active:opacity-60" aria-label="Terug">
+      <ChevronLeft size={20} /> Terug
+    </button>
+  )
+}
+
 export function PageHeader({ title, subtitle, icon, right }: { title: string; subtitle?: string; icon?: ReactNode; right?: ReactNode }) {
   return (
-    <header className="safe-top mb-4 flex items-end justify-between gap-3 pt-6">
+    <header className="safe-top mb-4 flex items-end justify-between gap-3 pt-4">
       <div>
+        <BackButton />
         {subtitle && <p className="text-xs font-semibold uppercase tracking-[.2em] text-ice-300">{subtitle}</p>}
         <h1 className="h-display flex items-center gap-2 text-3xl">
           {icon}
@@ -76,8 +94,8 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     }
   }, [open, onClose])
   if (!open) return null
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-950/80 backdrop-blur-sm sm:items-center" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-navy-950/80 backdrop-blur-sm sm:items-center" onClick={onClose}>
       <div
         className={`animate-fade safe-bottom max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-navy-800 p-5 shadow-2xl sm:rounded-3xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
         onClick={(e) => e.stopPropagation()}
@@ -90,7 +108,8 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -149,7 +168,7 @@ export function Toaster() {
     }
   }, [])
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-4 safe-top">
+    <div className="pointer-events-none fixed inset-x-0 top-3 z-[3000] flex flex-col items-center gap-2 px-4 safe-top">
       {items.map((t) => (
         <div key={t.id} className={`animate-fade pointer-events-auto max-w-md rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl ${t.kind === 'ok' ? 'bg-ice-100 text-navy-900' : 'bg-red-500 text-white'}`}>
           {t.text}

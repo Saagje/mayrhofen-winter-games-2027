@@ -146,7 +146,7 @@ export default function MapPage() {
     <div>
       {confirm.node}
       <PageHeader title="Kaart" subtitle="Waar is iedereen?" icon={<MapIcon className="text-ice-300" />} />
-      <div className="relative mb-3 overflow-hidden rounded-3xl ring-1 ring-white/10">
+      <div className="relative isolate z-0 mb-3 overflow-hidden rounded-3xl ring-1 ring-white/10">
         <div ref={el} className="h-[55vh] w-full bg-navy-800" />
         <button onClick={locateMe} className="absolute left-3 top-3 z-[500] rounded-full bg-navy-900/90 p-2.5 shadow-lg" aria-label="Mijn locatie"><Navigation size={18} /></button>
         {addMode && <div className="absolute inset-x-3 top-3 z-[500] ml-12 rounded-2xl bg-orange-500 px-3 py-2 text-sm font-semibold shadow-lg">Tik op de kaart waar de plek is <button className="float-right" onClick={() => setAddMode(false)}><X size={16} /></button></div>}
