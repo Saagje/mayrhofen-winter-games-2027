@@ -45,8 +45,7 @@ export default function Login() {
 
   const press = (d: string) => {
     if (busy) return
-    const next = (pin + d).slice(0, 6)
-    setPin(next)
+    setPin((p) => (p + d).slice(0, 6))
   }
 
   return (
@@ -98,7 +97,7 @@ export default function Login() {
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
                 <button key={d} onClick={() => press(d)} className="h-16 rounded-2xl bg-white/10 text-2xl font-bold transition hover:bg-white/15 active:scale-95">{d}</button>
               ))}
-              <button onClick={() => setPin(pin.slice(0, -1))} className="grid h-16 place-items-center rounded-2xl text-white/70" aria-label="Wissen"><Delete /></button>
+              <button onClick={() => setPin((p) => p.slice(0, -1))} className="grid h-16 place-items-center rounded-2xl text-white/70" aria-label="Wissen"><Delete /></button>
               <button onClick={() => press('0')} className="h-16 rounded-2xl bg-white/10 text-2xl font-bold transition hover:bg-white/15 active:scale-95">0</button>
               <button onClick={() => submit(pin)} disabled={pin.length < 4 || busy} className="btn-primary h-16 text-lg">{busy ? '…' : 'OK'}</button>
             </div>
