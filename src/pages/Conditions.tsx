@@ -13,6 +13,7 @@ type Snow = { current: { snow_depth: number; temperature_2m: number }; daily: { 
 const LEVEL_NL = ['onbekend', 'gering', 'matig', 'aanzienlijk', 'groot', 'zeer groot']
 const LEVEL_COLOR = ['bg-white/20', 'bg-[#ccff66] text-navy-900', 'bg-[#ffff00] text-navy-900', 'bg-[#ff9900] text-navy-900', 'bg-[#ff0000]', 'bg-[#a00000]']
 const PROBLEM_NL: Record<string, string> = { new_snow: 'verse sneeuw', wind_slab: 'ijzelplaten door wind', persistent_weak_layers: 'oude zwakke lagen', wet_snow: 'natte sneeuw', gliding_snow: 'glijsneeuw', cornices: 'overhangende sneeuw', no_distinct_problem: 'geen duidelijk probleem', favourable_situation: 'gunstige situatie' }
+const bound = (x: string) => (x === 'treeline' ? 'de boomgrens' : `${x} m`)
 const DIFF: Record<string, string> = { easy: '🔵', medium: '🔴', difficult: '⚫', freeride: '🟠' }
 
 // Penken op ±2000 m voor sneeuwhoogte bovenop de berg
@@ -59,7 +60,7 @@ export default function Conditions() {
                     <p className="text-xs text-white/60">{r.region}</p>
                   </div>
                 </div>
-                {r.ratings.length > 1 && <p className="mt-2 text-xs text-white/70">{r.ratings.map((x) => `${x.above ? `boven ${x.above} m` : x.below ? `onder ${x.below} m` : 'overal'}: ${LEVEL_NL[x.level]}`).join(' · ')}</p>}
+                {r.ratings.length > 1 && <p className="mt-2 text-xs text-white/70">{r.ratings.map((x) => `${x.above ? `boven ${bound(x.above)}` : x.below ? `onder ${bound(x.below)}` : 'overal'}: ${LEVEL_NL[x.level]}`).join(' · ')}</p>}
                 {r.problems.length > 0 && <p className="mt-1 text-xs text-white/70">Let op: {r.problems.map((p) => PROBLEM_NL[p] ?? p).join(', ')}</p>}
               </div>
             ))}
