@@ -87,6 +87,11 @@ export default function Bingo() {
       {tab === 'kaart' && (
         <>
           {cardError && <ErrorBox error={cardError} />}
+          <div className="mb-3 rounded-2xl bg-orange-500/10 p-3 text-sm text-white/80">
+            <p className="mb-1 font-semibold text-white">Hoe werkt het? 👀</p>
+            <p>Dit is een <b>zien-gebeuren-bingo</b>: je hoeft de dingen niet zelf te doen. Zie je iets van jouw kaart gebeuren bij iemand uit de groep (of bij jezelf)? Tik op het vakje om het af te strepen.</p>
+            <p className="mt-1">Iedereen heeft een eigen kaart met 16 van de 30 mogelijke vakjes, dus jouw kaart is anders dan die van de rest.</p>
+          </div>
           {!running && <p className="mb-3 rounded-2xl bg-white/5 p-3 text-sm text-white/70">Dit is jouw persoonlijke kaart. Afstrepen kan tijdens de vakantie{settings ? ` (${formatDay(settings.trip_start)} t/m ${formatDay(settings.trip_end)})` : ''}.{me?.is_admin && ' Als beheerder kun je nu al testen.'}</p>}
           {card && <BingoGrid items={card} lookup={d.items} marked={mine} onTap={toggle} busy={busy} />}
           <div className="card mt-4 p-4 text-sm text-white/70">
