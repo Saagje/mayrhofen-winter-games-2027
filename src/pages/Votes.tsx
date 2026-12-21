@@ -31,7 +31,18 @@ export default function Votes() {
     }
   })
 
-  if (!data.data) return <Spinner />
+  if (!data.data)
+    return data.error ? (
+      <div>
+        <PageHeader title="Stemrondes" subtitle="Anoniem stemmen" icon={<VoteIcon className="text-orange-400" />} />
+        <Empty icon="⚠️" text={`Laden mislukt: ${data.error}`} />
+        <button className="mx-auto mt-3 block rounded-full bg-white/10 px-4 py-2 text-sm font-bold" onClick={() => data.reload()}>
+          Opnieuw proberen
+        </button>
+      </div>
+    ) : (
+      <Spinner />
+    )
   const { rounds } = data.data
   const visible = rounds.filter((r) => r.status !== 'concept')
   const open = visible.filter((r) => r.status === 'open')

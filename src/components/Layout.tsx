@@ -1,7 +1,10 @@
+import { Suspense } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { House, Trophy, Vote, Camera, Ellipsis } from 'lucide-react'
 import { Backdrop } from './Mountains'
 import { useApp } from '../lib/app'
+import { PageBoundary } from './PageBoundary'
+import { Spinner } from './ui'
 
 const items = [
   { to: '/', label: 'Home', icon: House, end: true },
@@ -25,7 +28,11 @@ export function Layout() {
             🎉 De Finaleavond is begonnen! Tik hier voor de Awardshow
           </NavLink>
         )}
-        <Outlet />
+        <PageBoundary key={pathname}>
+          <Suspense fallback={<Spinner />}>
+            <Outlet />
+          </Suspense>
+        </PageBoundary>
       </main>
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-navy-900/85 backdrop-blur-xl">
         <ul className="mx-auto flex max-w-2xl justify-around px-2 pt-2 pb-2">
