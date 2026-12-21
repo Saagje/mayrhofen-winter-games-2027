@@ -1,0 +1,55 @@
+/** Inspiratie voor duels: kies er een of laat het toeval beslissen. */
+export const DUEL_IDEAS: Record<string, string[]> = {
+  '⛷️ Piste': [
+    'Wie maakt de mooiste carvebocht (de groep beoordeelt)',
+    'Wie skiet een hele afdaling het strakst achter de ander aan',
+    'Wie maakt de meeste bochten op de laatste afdaling van de dag',
+    'Wie houdt een sneeuwploeg het langst vol op de oefenpiste',
+    'Wie maakt de beste sprong in het funpark (of op een heuveltje)',
+    'Wie skiet een stuk op één ski het verst',
+    'Wie haalt vandaag de meeste kilometers (volgens de app)',
+    'Wie komt het mooist tot stilstand met een sneeuwwolk',
+    'Wie maakt de beste piste-selfie met uitzicht',
+    'Wie raakt als eerste bij de lift zijn ski-stok kwijt (hopelijk niemand)',
+  ],
+  '🚡 Lift & berg': [
+    'Wie raadt het dichtst bij de hoogte van het bergstation',
+    'Wie raadt het dichtst bij de temperatuur bovenop',
+    'Wie bedenkt in de gondel het beste rijmpje over de ander',
+    'Steen-papier-schaar, best of 5, in de stoeltjeslift',
+    'Wie zegt in de lift het langst niets',
+    'Wie raadt het dichtst bij hoeveel mensen er in de gondel passen',
+  ],
+  '🍻 Après-ski': [
+    'Wie zingt het meeste mee bij de après-ski (de groep beoordeelt)',
+    'Wie danst het gekst op het volgende nummer',
+    'Wie krijgt als eerste een vreemde in een polonaise',
+    'Wie raadt het dichtst bij de prijs van de rekening',
+    'Wie houdt een jodel het langst vol',
+    'Wie bestelt het overtuigendst in het Duits',
+    'Wie laat het hardst een hele zaal klappen',
+  ],
+  '🏠 Huisje': [
+    'Armpje drukken',
+    'Duimpje worstelen, best of 3',
+    'Wie bouwt de hoogste toren van bierviltjes',
+    'Wie gooit een bierviltje het verst',
+    'Wie maakt de lekkerste tosti (de groep proeft)',
+    'Wie wint een potje kaarten naar keuze',
+    'Plank-challenge: wie houdt het langst vol',
+    'Wie kan het langst op één been staan met de ogen dicht',
+    'Wie raadt de meeste liedjes op het intro',
+    'Staarwedstrijd: wie moet als eerste lachen of knipperen',
+  ],
+  '❄️ Sneeuw & fun': [
+    'Wie bouwt in 10 minuten de mooiste sneeuwpop',
+    'Wie maakt de mooiste sneeuwengel',
+    'Wie raakt met een sneeuwbal als eerste een paal op 10 meter',
+    'Wie maakt de grappigste foto van de ander vandaag',
+    'Wie verzint de beste bijnaam voor de ander',
+    'Wie doet de beste imitatie van een groepsgenoot',
+    'Wie maakt de beste TikTok-dans in skischoenen',
+  ],
+}
+
+export const ALL_DUEL_IDEAS = Object.values(DUEL_IDEAS).flat()

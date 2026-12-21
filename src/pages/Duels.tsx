@@ -5,7 +5,8 @@ import { useLive } from '../hooks/useLive'
 import { supabase, q, rpc, errMsg } from '../lib/supabase'
 import type { Duel, DuelVote } from '../lib/types'
 import { Avatar, Empty, Modal, PageHeader, Spinner, Tabs, toast, useConfirm } from '../components/ui'
-import { timeAgo } from '../lib/time'
+import { timeAgo, viennaDate } from '../lib/time'
+import { ALL_DUEL_IDEAS, DUEL_IDEAS } from '../lib/duelIdeas'
 
 const statusText: Record<Duel['status'], string> = {
   voorgesteld: 'Wacht op antwoord',
@@ -121,16 +122,26 @@ export default function Duels() {
           })}
         </div>
       )}
-      {open && <DuelForm onClose={() => setOpen(false)} onSaved={data.reload} />}
+      {open && <DuelForm duels={duels} onClose={() => setOpen(false)} onSaved={data.reload} />}
     </div>
   )
 }
 
-function DuelForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const { meId, participants } = useApp()
+function DuelForm({ duels, onClose, onSaved }: { duels: Duel[]; onClose: () => void; onSaved: () => void }) {
+  const { meId, participants, settings } = useApp()
+  const limit = settings?.duel_daily_limit ?? 0
+  const today = viennaDate()
+  const challengedToday = (pid: string) =>
+    duels.filter((d) => d.opponent_id === pid && viennaDate(new Date(d.created_at)) === today && d.status !== 'geweigerd' && d.status !== 'geannuleerd').length
   const [opp, setOpp] = useState('')
   const [title, setTitle] = useState('')
   const [stake, setStake] = useState(2)
+  const [showIdeas, setShowIdeas] = useState(false)
+  const [cat, setCat] = useState(Object.keys(DUEL_IDEAS)[0])
+  function surprise() {
+    const pool = ALL_DUEL_IDEAS.filter((x) => x !== title)
+    setTitle(pool[Math.floor(Math.random() * pool.length)])
+  }
   async function save(e: React.FormEvent) {
     e.preventDefault()
     try {
@@ -148,10 +159,34 @@ function DuelForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => vo
         <label className="block"><span className="label">Tegenstander</span>
           <select className="input" value={opp} onChange={(e) => setOpp(e.target.value)} required>
             <option value="">Kies…</option>
-            {participants.filter((p) => p.active && p.id !== meId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            {participants.filter((p) => p.active && p.id !== meId).map((p) => {
+              const full = limit > 0 && challengedToday(p.id) >= limit
+              return <option key={p.id} value={p.id} disabled={full}>{p.name}{full ? ' (vandaag al vol)' : ''}</option>
+            })}
           </select>
+          {limit > 0 && <span className="mt-1 block text-xs text-white/50">Iedereen kan maximaal {limit} keer per dag uitgedaagd worden.</span>}
         </label>
-        <label className="block"><span className="label">Waar gaat het om?</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} minLength={3} maxLength={150} required placeholder="Bv. Wie is als eerste beneden bij de Penkenbahn" /></label>
+        <div>
+          <label className="block"><span className="label">Waar gaat het om?</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} minLength={3} maxLength={150} required placeholder="Verzin zelf iets of kies hieronder een idee" /></label>
+          <div className="mt-2 flex gap-2">
+            <button type="button" className="btn btn-sm flex-1 bg-white/10" onClick={surprise}>🎲 Verras me</button>
+            <button type="button" className="btn btn-sm flex-1 bg-white/10" onClick={() => setShowIdeas((v) => !v)}>💡 {showIdeas ? 'Ideeën verbergen' : 'Kies een idee'}</button>
+          </div>
+          {showIdeas && (
+            <div className="mt-3">
+              <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
+                {Object.keys(DUEL_IDEAS).map((c) => (
+                  <button type="button" key={c} onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${c === cat ? 'bg-ice-200 text-navy-900' : 'bg-white/10'}`}>{c}</button>
+                ))}
+              </div>
+              <div className="max-h-56 space-y-1.5 overflow-y-auto">
+                {DUEL_IDEAS[cat].map((idea) => (
+                  <button type="button" key={idea} onClick={() => { setTitle(idea); setShowIdeas(false) }} className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${title === idea ? 'bg-orange-500/30' : 'bg-white/5 hover:bg-white/10'}`}>{idea}</button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
         <div>
           <span className="label">Inzet: {stake} punt{stake === 1 ? '' : 'en'}</span>
           <div className="flex gap-2">

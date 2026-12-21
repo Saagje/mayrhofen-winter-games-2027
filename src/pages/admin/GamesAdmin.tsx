@@ -9,7 +9,15 @@ import { euro, parseEuro } from '../../lib/format'
 import { formatDay } from '../../lib/time'
 
 export function GamesAdmin() {
-  const { days } = useApp()
+  const { days, settings } = useApp()
+  const [duelLimit, setDuelLimit] = useState<number | null>(null)
+  const limitValue = duelLimit ?? settings?.duel_daily_limit ?? 2
+  async function saveDuelLimit(n: number) {
+    setDuelLimit(n)
+    const r = await supabase.from('settings').update({ duel_daily_limit: n }).eq('id', 1)
+    if (r.error) toast(errMsg(r.error), 'err')
+    else toast(n === 0 ? 'Geen limiet meer op duels' : `Maximaal ${n}× per dag uitdagen`)
+  }
   const confirm = useConfirm()
   const data = useLive(['daily_challenges', 'bingo_items', 'fine_types', 'bingo_cards', 'wheel_items', 'duo_tasks'], async () => {
     const [ch, items, ft, cards, wheel, duo] = await Promise.all([
@@ -93,6 +101,17 @@ export function GamesAdmin() {
           <Bell className="text-ice-300" />
           <p className="flex-1">{subs === null ? '…' : `${subs} deelnemer${subs === 1 ? '' : 's'} ontvangt meldingen.`} Meldingen gaan uit bij stemrondes, uitslagen, mededelingen, de ochtendvragen (08:00), de dagopdracht, duels, boetes, bingo's en domme dingen.</p>
           <button className="btn-ghost btn-sm" onClick={testPush}>Test</button>
+        </div>
+      </Section>
+
+      <Section title="Duels">
+        <div className="card p-4 text-sm">
+          <p className="mb-2">Hoe vaak mag iemand per dag uitgedaagd worden? Geweigerde en geannuleerde duels tellen niet mee.</p>
+          <div className="flex gap-2">
+            {[1, 2, 3, 5, 0].map((n) => (
+              <button key={n} onClick={() => saveDuelLimit(n)} className={`btn btn-sm flex-1 ${limitValue === n ? 'bg-orange-500' : 'bg-white/10'}`}>{n === 0 ? 'Onbeperkt' : `${n}×`}</button>
+            ))}
+          </div>
         </div>
       </Section>
 
