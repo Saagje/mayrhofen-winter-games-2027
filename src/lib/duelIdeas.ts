@@ -15,6 +15,7 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Wie doet de langzaamste afdaling zonder stil te staan',
     'Wie glijdt het verst uit op een vlak stuk zonder stokken',
     'Wie stopt het dichtst bij een afgesproken punt',
+    'Wie stopt het dichtst na precies 30 seconden, zonder klok',
   ],
   '🚡 Lift & berg': [
     'Wie raadt het dichtst bij de hoogte van het bergstation',
@@ -24,12 +25,16 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Wie zegt in de lift het langst niets',
     'Wie raadt het dichtst bij hoeveel mensen er in de gondel passen',
     'Wie krijgt in de lift de meeste vreemden aan het zwaaien',
+    'Dierennamen noemen om de beurt: wie stilvalt, verliest',
   ],
   '🍻 Après-ski': [
     'Wie zingt het meeste mee bij de après-ski (de groep beoordeelt)',
     'Wie danst het gekst op het volgende nummer',
     'Wie krijgt als eerste een vreemde in een polonaise',
     'Wie raadt het dichtst bij de prijs van de rekening',
+    'Wie houdt het langst een vol glas met gestrekte arm vast',
+    'Limbo onder een skistok: wie komt het laagst',
+    'Wie heeft het snelst een drankje aan een volle bar',
     'Wie houdt een jodel het langst vol',
     'Wie bestelt het overtuigendst in het Duits',
     'Wie laat het hardst een hele zaal klappen',
@@ -46,6 +51,8 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Wie raadt de meeste liedjes op het intro',
     'Staarwedstrijd: wie moet als eerste lachen of knipperen',
     'Dobbelen: wie gooit het hoogst met drie dobbelstenen',
+    'Wie krijgt een koekje van het voorhoofd naar de mond zonder handen',
+    'Wie zegt het snelst het alfabet achterstevoren op',
   ],
   '❄️ Sneeuw & fun': [
     'Wie bouwt in 10 minuten de mooiste sneeuwpop',
@@ -57,6 +64,12 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Wie maakt de beste TikTok-dans in skischoenen',
     'Wie wint de sprint in skischoenen',
     'Wie wint boter-kaas-en-eieren in de sneeuw',
+    'Wie laat het snelst een sneeuwbal smelten in de hand',
+    'Wie houdt het langst met blote handen een sneeuwbal vast',
+    'Wie wint de hinkelwedstrijd in de sneeuw',
+    'Kruiwagenrace: wie wint met een teamgenoot',
+    'Wie maakt de mooiste koprol-landing in de sneeuw',
+    'Wie gooit een sneeuwbal het verst met de zwakke hand',
   ],
 }
 
