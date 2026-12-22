@@ -51,7 +51,7 @@ export default function Login() {
   return (
     <div className="relative min-h-dvh px-5 pb-10">
       <Backdrop />
-      <div className="safe-top mx-auto max-w-md pt-10 text-center">
+      <div className="safe-top mx-auto mt-6 max-w-md text-center">
         <div className="mx-auto mb-3 grid h-20 w-20 place-items-center rounded-[1.75rem] bg-gradient-to-br from-ice-300 to-ice-500 text-4xl shadow-[0_10px_40px_rgba(108,194,234,.4)]">🏔️</div>
         <p className="text-xs font-bold uppercase tracking-[.3em] text-ice-300">Mayrhofen · Zillertal</p>
         <h1 className="h-display mt-1 text-4xl leading-tight">

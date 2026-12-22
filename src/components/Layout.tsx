@@ -24,7 +24,7 @@ export function Layout() {
       <Backdrop />
       <main className="mx-auto max-w-2xl px-4 pb-32">
         {settings?.finale_active && pathname !== '/finale' && (
-          <NavLink to="/finale" className="safe-top mt-3 block rounded-2xl bg-gradient-to-r from-orange-500 to-gold px-4 py-3 text-center font-bold text-navy-900 shadow-lg">
+          <NavLink to="/finale" className="mt-[calc(env(safe-area-inset-top)+0.75rem)] block rounded-2xl bg-gradient-to-r from-orange-500 to-gold px-4 py-3 text-center font-bold text-navy-900 shadow-lg">
             🎉 De Finaleavond is begonnen! Tik hier voor de Awardshow
           </NavLink>
         )}

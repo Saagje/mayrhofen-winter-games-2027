@@ -63,7 +63,7 @@ export default function Dashboard() {
   const after = settings && today > settings.trip_end
 
   return (
-    <div className="safe-top pt-6">
+    <div className="safe-top mt-2">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[.25em] text-ice-300">Winter Games 2027</p>

@@ -37,7 +37,7 @@ export function BackButton() {
 
 export function PageHeader({ title, subtitle, icon, right }: { title: string; subtitle?: string; icon?: ReactNode; right?: ReactNode }) {
   return (
-    <header className="safe-top mb-4 flex items-end justify-between gap-3 pt-4">
+    <header className="safe-top mb-4 flex items-end justify-between gap-3">
       <div>
         <BackButton />
         {subtitle && <p className="text-xs font-semibold uppercase tracking-[.2em] text-ice-300">{subtitle}</p>}
@@ -168,7 +168,7 @@ export function Toaster() {
     }
   }, [])
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-[3000] flex flex-col items-center gap-2 px-4 safe-top">
+    <div className="pointer-events-none fixed inset-x-0 top-0 z-[3000] flex flex-col items-center gap-2 px-4 safe-top">
       {items.map((t) => (
         <div key={t.id} className={`animate-fade pointer-events-auto max-w-md rounded-2xl px-4 py-3 text-sm font-semibold shadow-xl ${t.kind === 'ok' ? 'bg-ice-100 text-navy-900' : 'bg-red-500 text-white'}`}>
           {t.text}

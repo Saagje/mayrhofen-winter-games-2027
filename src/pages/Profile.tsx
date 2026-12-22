@@ -62,7 +62,7 @@ export default function Profile() {
   }
 
   return (
-    <div className="safe-top pt-6">
+    <div className="safe-top mt-2">
       <div className="card relative mb-5 overflow-hidden p-5 text-center">
         <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-r from-ice-500/40 to-navy-600/40" />
         <div className="relative mx-auto w-fit">
