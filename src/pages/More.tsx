@@ -17,7 +17,7 @@ export default function More() {
     { to: '/drankjes', icon: Beer, label: 'Drankjesteller', sub: 'Wie wordt de drankkoning?' },
     { to: '/uitspraken', icon: MessageSquareQuote, label: 'Quote van de Piste', sub: 'Het gouden boekje met uitspraken' },
     { to: '/domme-dingen', icon: Frown, label: 'Domme dingen', sub: settings?.dumb_voting === 'open' ? 'Stemming is open!' : 'De lijst der schande' },
-    { to: '/ski', icon: MountainSnow, label: 'Skistatistieken', sub: 'Invoeren en dag-/weekklassementen' },
+    { to: '/ski', icon: MountainSnow, label: 'Mijn kilometers', sub: 'Je skidag invullen en dag-/weekklassementen' },
     { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellingen', sub: 'Wie wordt de pistenkoning?' },
     { to: '/uitgaven', icon: Wallet, label: 'Uitgaven', sub: 'Wie betaalt wat' },
     { to: `/profiel/${me?.id}`, icon: UserRound, label: 'Mijn profiel', sub: 'Foto, bijnaam en pincode' },

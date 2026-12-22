@@ -187,7 +187,7 @@ export default function Dashboard() {
           {[
             { to: '/pistes', icon: MountainSnow, label: 'Pistes' },
             { to: '/kaart', icon: MapIcon, label: 'Kaart' },
-            { to: '/ski', icon: MountainSnow, label: 'Ski invoeren' },
+            { to: '/ski', icon: MountainSnow, label: 'Mijn kilometers' },
             { to: '/fotos', icon: Camera, label: "Foto's" },
             { to: '/bingo', icon: Grid3x3, label: 'Bingo' },
             { to: '/duels', icon: Swords, label: 'Duels' },
@@ -209,7 +209,7 @@ export default function Dashboard() {
       </Section>
 
       {/* Ski */}
-      <Section title="Mijn skistatistieken" action={<Link to="/ski" className="text-sm text-orange-400">Invoeren</Link>}>
+      <Section title="Mijn kilometers" action={<Link to="/ski" className="text-sm text-orange-400">Invoeren</Link>}>
         <div className="card grid grid-cols-4 gap-2 p-4 text-center">
           {[
             ['km', num(skiTotal.km, 1)],

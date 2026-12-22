@@ -40,7 +40,7 @@ export default function Ski() {
 
   return (
     <div>
-      <PageHeader title="Skistatistieken" subtitle="Elke dag bijhouden" icon={<MountainSnow className="text-ice-300" />} />
+      <PageHeader title="Mijn kilometers" subtitle="Elke skidag bijhouden" icon={<MountainSnow className="text-ice-300" />} />
       <Tabs value={tab} onChange={setTab} options={[{ value: 'invoer', label: 'Mijn invoer' }, { value: 'dag', label: 'Dagklassement' }, { value: 'week', label: 'Weekklassement' }]} />
 
       {tab === 'invoer' ? (
