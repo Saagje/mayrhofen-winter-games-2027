@@ -146,7 +146,7 @@ export default function Dashboard() {
           <Sunrise size={28} />
           <div className="flex-1">
             <p className="font-bold">Goedemorgen! ☀️ Ochtendvragen</p>
-            <p className="text-sm text-navy-900/80">Wie deed wat gisteravond? Invullen tot {settings?.morning_deadline?.slice(0, 5)}</p>
+            <p className="text-sm text-navy-900/80">Voorspel wie het vandaag wordt. Invullen tot {settings?.morning_deadline?.slice(0, 5)}</p>
           </div>
           <ChevronRight />
         </Link>

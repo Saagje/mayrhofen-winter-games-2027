@@ -213,8 +213,8 @@ await admin.c.from('participants').update({ active: true }).eq('id', u3.id)
 // 12. Ochtendvragen (vakantie tijdelijk rond vandaag zetten)
 const todayV = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Vienna' }).format(new Date())
 sql(`update public.settings set trip_start = current_date - 1, trip_end = current_date + 3, morning_deadline = '23:59' where id = 1`)
-const mq = (await u2.c.from('morning_questions').select('*').order('sort')).data
-ok(mq.length === 8, `8 ochtendvragen aanwezig (${mq.length})`)
+const mq = (await u2.c.from('morning_questions').select('*').eq('active', true).order('sort')).data
+ok(mq.length === 5, `5 ochtendvragen aanwezig (${mq.length})`)
 const ma1 = await u2.c.rpc('save_morning_answer', { p_day: todayV, p_question: mq[0].id, p_answer: u2.id })
 ok(ma1.data?.ok === true, 'Ochtendvraag beantwoorden (ook op jezelf)')
 const ma2 = await u2.c.rpc('save_morning_answer', { p_day: todayV, p_question: mq[0].id, p_answer: u3.id })
@@ -318,7 +318,7 @@ ok((await u3.c.rpc('close_duel', { p_duel: du.id })).data?.ok === false, 'Buiten
 const dc = (await u2.c.rpc('close_duel', { p_duel: du.id })).data
 ok(dc?.winner === u4.id, 'Duel afgerond: meeste stemmen wint')
 const dl = (await u2.c.from('points_ledger').select('*').eq('source', 'duels')).data
-ok(dl.some((r) => r.participant_id === u4.id && r.points === 3) && dl.some((r) => r.participant_id === u2.id && r.points === -3), 'Winnaar +3, verliezer -3')
+ok(dl.some((r) => r.participant_id === u4.id && r.points === 5) && dl.some((r) => r.participant_id === u2.id && r.points === -5), 'Winnaar +5, verliezer -5 (vaste inzet)')
 
 // 18. Drankjes en boetes
 ok(!(await u2.c.from('drinks').insert({ participant_id: u2.id, kind: 'bier' })).error, 'Drankje tellen')
@@ -339,6 +339,20 @@ ok(ps.data?.ok === true, 'Push-abonnement opslaan')
 ok((await u2.c.rpc('push_subscriber_count')).data === 0 && (await admin.c.rpc('push_subscriber_count')).data === 1, 'Alleen beheerder ziet aantal abonnees')
 ok((await anon.rpc('push_remove_endpoints', { p_secret: 'fout', p_endpoints: ['https://push.example.com/abc'] })).error == null && sql("select count(*) from private.push_subscriptions") === '1', 'Opruimen met fout geheim doet niets')
 ok(!!(await u2.c.rpc('admin_test_push')).error, 'Testmelding alleen voor beheerder')
+// Ochtendvragen als dagvoorspelling: gisteren voorspeld, vandaag stemmen wie het echt was.
+sql(`update public.settings set morning_deadline = '23:59' where id = 1`)
+const yV = sql(`select (public.vienna_today() - 1)::text`)
+sql(`insert into public.morning_answers(day, question_id, participant_id, answer_id) values ('${yV}', '${mq[0].id}', '${u2.id}', '${u3.id}'), ('${yV}', '${mq[0].id}', '${u3.id}', '${u2.id}')`)
+ok((await u2.c.rpc('morning_predictions', { p_day: yV })).data.length === 0, 'Voorspellingen geheim tot de uitslag')
+ok((await u2.c.rpc('save_morning_result_vote', { p_day: yV, p_question: mq[0].id, p_pick: u3.id })).data?.ok === true, 'Stemmen over uitslag van gisteren')
+await u3.c.rpc('save_morning_result_vote', { p_day: yV, p_question: mq[0].id, p_pick: u3.id })
+ok((await u2.c.rpc('morning_result_totals', { p_day: yV })).data.length === 0, 'Uitslag verborgen tijdens het stemmen')
+ok(!!(await u2.c.rpc('admin_close_morning_day', { p_day: yV })).data?.ok === false, 'Alleen beheerder zet uitslag vast')
+ok((await admin.c.rpc('admin_close_morning_day', { p_day: yV })).data?.ok === true, 'Beheerder zet uitslag vast')
+ok((await u2.c.rpc('save_morning_result_vote', { p_day: yV, p_question: mq[0].id, p_pick: u2.id })).data?.ok === false, 'Na vastzetten niet meer stemmen')
+const ol = (await u2.c.from('points_ledger').select('*').eq('source', 'ochtend')).data
+ok(ol.length === 1 && ol[0].participant_id === u2.id && ol[0].points === 2, 'Goede voorspelling levert 2 punten op')
+ok((await u2.c.rpc('morning_predictions', { p_day: yV })).data.length === 2, 'Na de uitslag zie je wie wat voorspelde')
 const mt = (await u2.c.rpc('morning_totals')).data
 ok(mt.length === 1 && mt[0].votes === 2, 'Ochtendvragen-totalen')
 

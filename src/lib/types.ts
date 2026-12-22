@@ -19,6 +19,7 @@ export type Settings = {
   morning_deadline: string
   dumb_voting: 'dicht' | 'open' | 'gesloten' | 'gepubliceerd'
   duel_daily_limit: number
+  morning_points: number
 }
 
 export type SkiStat = {
