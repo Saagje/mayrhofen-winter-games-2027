@@ -305,7 +305,8 @@ const cl = (await u2.c.from('points_ledger').select('*').eq('source', 'opdrachte
 ok(cl.length === 1 && cl[0].points === chToday.points, 'Goedgekeurde opdracht levert punten op')
 
 // 17. Duels
-const du = (await u2.c.rpc('create_duel', { p_opponent: u4.id, p_title: 'Eerste beneden', p_stake: 3 })).data
+ok(!!(await u2.c.rpc('create_duel', { p_opponent: u4.id, p_title: 'Zelf verzonnen duel', p_stake: 3 })).error, 'Zelf verzonnen duel geweigerd')
+const du = (await u2.c.rpc('create_duel', { p_opponent: u4.id, p_title: 'Armpje drukken', p_stake: 3 })).data
 ok(du?.ok === true, 'Duel aanmaken')
 ok((await u2.c.rpc('create_duel', { p_opponent: u2.id, p_title: 'tegen mezelf', p_stake: 1 })).data?.ok === false, 'Jezelf uitdagen geweigerd')
 ok((await u3.c.rpc('respond_duel', { p_duel: du.id, p_accept: true })).data?.ok === false, 'Alleen de uitgedaagde kan accepteren')

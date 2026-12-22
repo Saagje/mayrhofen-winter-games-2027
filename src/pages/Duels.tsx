@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Swords, Plus } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
@@ -6,7 +6,6 @@ import { supabase, q, rpc, errMsg } from '../lib/supabase'
 import type { Duel, DuelVote } from '../lib/types'
 import { Avatar, Empty, Modal, PageHeader, Spinner, Tabs, toast, useConfirm } from '../components/ui'
 import { timeAgo, viennaDate } from '../lib/time'
-import { ALL_DUEL_IDEAS, DUEL_IDEAS } from '../lib/duelIdeas'
 
 const statusText: Record<Duel['status'], string> = {
   voorgesteld: 'Wacht op antwoord',
@@ -54,7 +53,7 @@ export default function Duels() {
     <div>
       {confirm.node}
       <PageHeader title="Duels" subtitle="Daag iemand uit" icon={<Swords className="text-ice-300" />} right={<button className="btn-primary btn-sm" onClick={() => setOpen(true)}><Plus size={18} /> Uitdagen</button>} />
-      <p className="mb-3 px-1 text-sm text-white/60">Daag iemand uit voor een race, een weddenschap of wat dan ook. Wie verliest, tikt op “Ik heb verloren” en het duel is meteen klaar. Zijn jullie het niet eens? Dan stemt de rest van de groep. De winnaar pakt 5 punten af van de verliezer.</p>
+      <p className="mb-3 px-1 text-sm text-white/60">Daag iemand uit: het rad loot wat jullie gaan doen. Wie verliest, tikt op “Ik heb verloren” en het duel is meteen klaar. Zijn jullie het niet eens? Dan stemt de rest van de groep. De winnaar pakt 5 punten af van de verliezer.</p>
       {top.length > 0 && (
         <div className="card mb-3 flex gap-3 overflow-x-auto p-3">
           {top.map(([pid, r]) => (
@@ -135,12 +134,27 @@ function DuelForm({ duels, onClose, onSaved }: { duels: Duel[]; onClose: () => v
     duels.filter((d) => d.opponent_id === pid && viennaDate(new Date(d.created_at)) === today && d.status !== 'geweigerd' && d.status !== 'geannuleerd').length
   const [opp, setOpp] = useState('')
   const [title, setTitle] = useState('')
-  const [showIdeas, setShowIdeas] = useState(false)
-  const [cat, setCat] = useState(Object.keys(DUEL_IDEAS)[0])
-  function surprise() {
-    const pool = ALL_DUEL_IDEAS.filter((x) => x !== title)
+  // De titel komt altijd uit de ideeënlijst: één keer loten, en maximaal 2 keer opnieuw.
+  const ideas = useLive(['duel_ideas'], async () => ((await q(supabase.from('duel_ideas').select('text').eq('active', true))) as { text: string }[]).map((x) => x.text))
+  // Opnieuw loten: 2 keer per dag (onthouden op dit toestel, ook als je het venster sluit).
+  const redrawKey = `mwg-duel-loten-${viennaDate()}`
+  const [redraws, setRedrawsState] = useState(() => Number(localStorage.getItem(redrawKey) ?? 2))
+  const setRedraws = (f: (n: number) => number) =>
+    setRedrawsState((n) => {
+      const v = f(n)
+      localStorage.setItem(redrawKey, String(v))
+      return v
+    })
+  function draw(first = false) {
+    const pool = (ideas.data ?? []).filter((x) => x !== title)
+    if (!pool.length) return
     setTitle(pool[Math.floor(Math.random() * pool.length)])
+    if (!first) setRedraws((n) => n - 1)
   }
+  useEffect(() => {
+    if (ideas.data && !title) draw(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ideas.data])
   async function save(e: React.FormEvent) {
     e.preventDefault()
     try {
@@ -166,28 +180,14 @@ function DuelForm({ duels, onClose, onSaved }: { duels: Duel[]; onClose: () => v
           {limit > 0 && <span className="mt-1 block text-xs text-white/50">Iedereen kan maximaal {limit} keer per dag uitgedaagd worden.</span>}
         </label>
         <div>
-          <label className="block"><span className="label">Waar gaat het om?</span><input className="input" value={title} onChange={(e) => setTitle(e.target.value)} minLength={3} maxLength={150} required placeholder="Verzin zelf iets of kies hieronder een idee" /></label>
-          <div className="mt-2 flex gap-2">
-            <button type="button" className="btn btn-sm flex-1 bg-white/10" onClick={surprise}>🎲 Verras me</button>
-            <button type="button" className="btn btn-sm flex-1 bg-white/10" onClick={() => setShowIdeas((v) => !v)}>💡 {showIdeas ? 'Ideeën verbergen' : 'Kies een idee'}</button>
-          </div>
-          {showIdeas && (
-            <div className="mt-3">
-              <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
-                {Object.keys(DUEL_IDEAS).map((c) => (
-                  <button type="button" key={c} onClick={() => setCat(c)} className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${c === cat ? 'bg-ice-200 text-navy-900' : 'bg-white/10'}`}>{c}</button>
-                ))}
-              </div>
-              <div className="max-h-56 space-y-1.5 overflow-y-auto">
-                {DUEL_IDEAS[cat].map((idea) => (
-                  <button type="button" key={idea} onClick={() => { setTitle(idea); setShowIdeas(false) }} className={`block w-full rounded-xl px-3 py-2 text-left text-sm ${title === idea ? 'bg-orange-500/30' : 'bg-white/5 hover:bg-white/10'}`}>{idea}</button>
-                ))}
-              </div>
-            </div>
-          )}
+          <span className="label">Het duel 🎲</span>
+          <div className="rounded-2xl bg-orange-500/15 p-4 text-center text-lg font-bold">{title || 'Loten…'}</div>
+          <button type="button" className="btn btn-sm mt-2 w-full bg-white/10" disabled={redraws <= 0 || !title} onClick={() => draw()}>
+            {redraws > 0 ? `🎲 Nog een keer loten (nog ${redraws}× vandaag)` : 'Vandaag geen loten meer over'}
+          </button>
         </div>
         <p className="rounded-2xl bg-white/5 p-3 text-sm text-white/70">Inzet: <b className="text-orange-400">5 punten</b>. De winnaar pakt ze af van de verliezer.</p>
-        <button className="btn-primary w-full">Uitdagen</button>
+        <button className="btn-primary w-full" disabled={!title}>Uitdagen</button>
       </form>
     </Modal>
   )
