@@ -12,6 +12,9 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Wie maakt de beste piste-selfie met uitzicht',
     'Wie raakt als eerste bij de lift zijn ski-stok kwijt (hopelijk niemand)',
     'Wie klikt het snelst beide ski\'s aan',
+    'Wie doet de langzaamste afdaling zonder stil te staan',
+    'Wie glijdt het verst uit op een vlak stuk zonder stokken',
+    'Wie stopt het dichtst bij een afgesproken punt',
   ],
   '🚡 Lift & berg': [
     'Wie raadt het dichtst bij de hoogte van het bergstation',
@@ -42,6 +45,7 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Wie kan het langst op één been staan met de ogen dicht',
     'Wie raadt de meeste liedjes op het intro',
     'Staarwedstrijd: wie moet als eerste lachen of knipperen',
+    'Dobbelen: wie gooit het hoogst met drie dobbelstenen',
   ],
   '❄️ Sneeuw & fun': [
     'Wie bouwt in 10 minuten de mooiste sneeuwpop',
@@ -51,6 +55,8 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Wie verzint de beste bijnaam voor de ander',
     'Wie doet de beste imitatie van een groepsgenoot',
     'Wie maakt de beste TikTok-dans in skischoenen',
+    'Wie wint de sprint in skischoenen',
+    'Wie wint boter-kaas-en-eieren in de sneeuw',
   ],
 }
 
