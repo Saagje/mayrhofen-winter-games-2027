@@ -18,5 +18,5 @@ export async function compressPhoto(file: File): Promise<Compressed> {
 }
 
 export async function compressAvatar(file: File): Promise<File> {
-  return imageCompression(file, { maxWidthOrHeight: 400, maxSizeMB: 0.08, initialQuality: 0.8, fileType: 'image/jpeg', useWebWorker: false })
+  return imageCompression(file, { maxWidthOrHeight: 1000, maxSizeMB: 0.3, initialQuality: 0.8, fileType: 'image/jpeg', useWebWorker: false })
 }

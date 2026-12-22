@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { Camera, LogOut, KeyRound, Pencil, ShieldCheck } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
-import { supabase, q, rpc, errMsg } from '../lib/supabase'
+import { supabase, q, rpc, errMsg, avatarUrl } from '../lib/supabase'
 import { computeStandings } from '../lib/standings'
 import { compressAvatar } from '../lib/images'
 import type { Award, Photo, Prediction, Question, RoundResult, SkiStat, VoteCategory } from '../lib/types'
@@ -21,6 +21,7 @@ export default function Profile() {
   const isMe = id === meId
   const [editOpen, setEditOpen] = useState(false)
   const [pinOpen, setPinOpen] = useState(false)
+  const [zoom, setZoom] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const data = useLive(['ski_stats', 'round_results', 'awards', 'predictions', 'photos'], async () => {
@@ -66,12 +67,20 @@ export default function Profile() {
       <div className="card relative mb-5 overflow-hidden p-5 text-center">
         <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-r from-ice-500/40 to-navy-600/40" />
         <div className="relative mx-auto w-fit">
-          <Avatar p={p} size={104} ring={standing && standing.rank <= 3 ? (['gold', 'silver', 'bronze'] as const)[standing.rank - 1] : 'ice'} />
+          <button onClick={() => p.avatar_path && setZoom(true)} className="block rounded-full active:scale-95" aria-label="Foto groter bekijken">
+            <Avatar p={p} size={104} ring={standing && standing.rank <= 3 ? (['gold', 'silver', 'bronze'] as const)[standing.rank - 1] : 'ice'} />
+          </button>
           {isMe && (
             <button onClick={() => fileRef.current?.click()} className="absolute bottom-0 right-0 rounded-full bg-orange-500 p-2 shadow-lg" aria-label="Profielfoto wijzigen"><Camera size={16} /></button>
           )}
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => uploadAvatar(e.target.files?.[0])} />
         </div>
+        {zoom && p.avatar_path && (
+          <div className="fixed inset-0 z-[100] grid place-items-center bg-black/90 p-6" onClick={() => setZoom(false)} role="dialog" aria-label={`Foto van ${p.name}`}>
+            <img src={avatarUrl(p.avatar_path) ?? undefined} alt={p.name} className="animate-pop max-h-[80vh] w-full max-w-md rounded-3xl object-contain shadow-2xl" />
+            <p className="absolute bottom-[calc(env(safe-area-inset-bottom)+2rem)] left-0 right-0 text-center text-sm text-white/60">{p.name} · tik om te sluiten</p>
+          </div>
+        )}
         <h1 className="h-display mt-3 text-3xl">{p.name}</h1>
         {p.nickname && <p className="text-ice-300">“{p.nickname}”</p>}
         {p.is_admin && <p className="mt-1 inline-flex items-center gap-1 text-xs text-orange-400"><ShieldCheck size={14} /> Beheerder</p>}
