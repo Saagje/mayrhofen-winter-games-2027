@@ -87,10 +87,6 @@ export default function Wheel() {
               <p className="h-display mt-1 text-2xl leading-tight">{result.text}</p>
             </div>
           )}
-          <details className="card mb-4 p-4 text-sm">
-            <summary className="cursor-pointer font-semibold">Wat staat er op het rad? ({items.length})</summary>
-            <ol className="mt-2 list-decimal space-y-0.5 pl-5 text-white/70">{items.map((it) => <li key={it.id}>{it.text}</li>)}</ol>
-          </details>
         </>
       )}
       {data.data.spins.length > 0 && (
