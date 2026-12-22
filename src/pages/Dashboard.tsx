@@ -189,7 +189,7 @@ export default function Dashboard() {
             { to: '/rad', icon: Disc3, label: 'Rad' },
             { to: '/drankjes', icon: Beer, label: 'Drankjes' },
             { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen' },
-            { to: '/uitspraken', icon: MessageSquareQuote, label: 'Uitspraken' },
+            { to: '/uitspraken', icon: MessageSquareQuote, label: 'Quote van de Piste' },
             { to: '/domme-dingen', icon: Frown, label: 'Domme dingen' },
             { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellen' },
             { to: '/uitgaven', icon: Wallet, label: 'Uitgaven' },

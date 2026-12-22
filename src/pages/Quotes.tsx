@@ -35,7 +35,7 @@ export default function Quotes() {
   return (
     <div>
       {confirm.node}
-      <PageHeader title="Uitspraken" subtitle="Het gouden boekje" icon={<MessageSquareQuote className="text-ice-300" />} right={<button className="btn-primary btn-sm" onClick={() => setOpen(true)}><Plus size={18} /> Noteer</button>} />
+      <PageHeader title="Quote van de Piste" subtitle="Het gouden boekje" icon={<MessageSquareQuote className="text-ice-300" />} right={<button className="btn-primary btn-sm" onClick={() => setOpen(true)}><Plus size={18} /> Noteer</button>} />
       <Tabs value={sort} onChange={setSort} options={[{ value: 'nieuw', label: 'Nieuwste' }, { value: 'top', label: 'Meeste likes' }]} />
       {list.length === 0 ? (
         <Empty icon="💬" text="Nog geen uitspraken. Hoorde je iets moois of grappigs? Noteer het!" />

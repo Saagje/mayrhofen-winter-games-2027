@@ -196,7 +196,7 @@ export default function Finale() {
   if (topQuotes.length)
     extraSlides.push(
       <div key="q" className="w-full max-w-5xl">
-        <Title kicker="Het gouden boekje" title="Uitspraken van de week" />
+        <Title kicker="Het gouden boekje" title="Quote van de Piste" />
         <div className="grid gap-[2vmin]">
           {topQuotes.map(({ x, n }, i) => (
             <div key={x.id} className="card animate-pop p-[2.5vmin]" style={{ animationDelay: `${i * 400}ms` }}>

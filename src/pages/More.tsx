@@ -16,7 +16,7 @@ export default function More() {
     { to: '/duels', icon: Swords, label: 'Duels', sub: 'Daag iemand uit' },
     { to: '/drankjes', icon: Beer, label: 'Drankjesteller', sub: 'Wie wordt de drankkoning?' },
     { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen', sub: 'Elke ochtend: wie deed wat gisteravond?' },
-    { to: '/uitspraken', icon: MessageSquareQuote, label: 'Uitspraken', sub: 'Het gouden boekje met quotes' },
+    { to: '/uitspraken', icon: MessageSquareQuote, label: 'Quote van de Piste', sub: 'Het gouden boekje met uitspraken' },
     { to: '/domme-dingen', icon: Frown, label: 'Domme dingen', sub: settings?.dumb_voting === 'open' ? 'Stemming is open!' : 'De lijst der schande' },
     { to: '/ski', icon: MountainSnow, label: 'Skistatistieken', sub: 'Invoeren en dag-/weekklassementen' },
     { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellingen', sub: 'Wie wordt de pistenkoning?' },
