@@ -29,7 +29,8 @@ export default function Photos() {
   })
 
   const photos = data.data?.photos ?? []
-  const shown = filter === 'alle' ? photos : filter === 'overig' ? photos.filter((p) => !days.includes(p.day)) : photos.filter((p) => p.day === filter)
+  const isDay = filter !== 'alle' && filter !== 'overig' && filter !== 'heenweg'
+  const shown = filter === 'alle' ? photos : filter === 'heenweg' ? photos.filter((p) => p.album === 'heenweg') : filter === 'overig' ? photos.filter((p) => !p.album && !days.includes(p.day)) : photos.filter((p) => !p.album && p.day === filter)
   const thumbs = useSignedUrls(shown.map((p) => p.thumb_path))
   const likeCount = useMemo(() => {
     const m = new Map<string, number>()
@@ -39,17 +40,17 @@ export default function Photos() {
   const potdIds = new Set(data.data?.potd.map((p) => p.photo_id))
   const openId = params.get('foto')
   const open = photos.find((p) => p.id === openId) ?? null
-  const potdToday = filter !== 'alle' && filter !== 'overig' ? data.data?.potd.find((p) => p.day === filter) : undefined
+  const potdToday = isDay ? data.data?.potd.find((p) => p.day === filter) : undefined
 
   async function upload(files: FileList | null) {
     if (!files?.length || !meId) return
     const list = Array.from(files).slice(0, 20)
-    const day = filter !== 'alle' && filter !== 'overig' ? filter : today
+    const day = isDay ? filter : today
     setUploading({ done: 0, total: list.length })
     let ok = 0
     for (const file of list) {
       try {
-        await uploadPhoto(file, meId, day)
+        await uploadPhoto(file, meId, day, null, filter === 'heenweg' ? 'heenweg' : null)
         ok++
       } catch (e) {
         toast(`Upload mislukt: ${errMsg(e)}`, 'err')
@@ -61,7 +62,7 @@ export default function Photos() {
     if (fileRef.current) fileRef.current.value = ''
   }
 
-  const hasOther = photos.some((p) => !days.includes(p.day))
+  const hasOther = photos.some((p) => !p.album && !days.includes(p.day))
 
   return (
     <div>
@@ -79,9 +80,10 @@ export default function Photos() {
       <Tabs
         value={filter}
         onChange={setFilter}
-        options={[{ value: 'alle', label: 'Alle' }, ...days.map((d, i) => ({ value: d, label: `Dag ${i + 1}` })), ...(hasOther ? [{ value: 'overig', label: 'Overig' }] : [])]}
+        options={[{ value: 'alle', label: 'Alle' }, { value: 'heenweg', label: '🚗 Heenweg' }, ...days.map((d, i) => ({ value: d, label: `Dag ${i + 1}` })), ...(hasOther ? [{ value: 'overig', label: 'Overig' }] : [])]}
       />
-      {filter !== 'alle' && filter !== 'overig' && <p className="-mt-2 mb-3 px-1 text-sm text-white/60">{formatDay(filter)}</p>}
+      {isDay && <p className="-mt-2 mb-3 px-1 text-sm text-white/60">{formatDay(filter)}</p>}
+      {filter === 'heenweg' && <p className="-mt-2 mb-3 px-1 text-sm text-white/60">Foto's van onderweg naar Mayrhofen. Wat je hier plaatst, komt in dit album.</p>}
       {potdToday && <PhotoOfDayBanner photo={photos.find((p) => p.id === potdToday.photo_id)} onOpen={(id) => setParams({ foto: id })} />}
       {!data.data ? (
         <Spinner />
