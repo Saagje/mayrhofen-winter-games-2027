@@ -16,12 +16,15 @@ const items = [
 
 const moreRoutes = ['/meer', '/ochtend', '/uitspraken', '/domme-dingen', '/bingo', '/opdrachten', '/duels', '/drankjes', '/boetepot', '/wrapped', '/info', '/pistes', '/kaart', '/prestaties', '/rad', '/duos', '/ski', '/voorspellingen', '/uitgaven', '/profiel', '/beheer']
 
+import { applyUpdateIfPending } from '../lib/updater'
+
 export function Layout() {
   const { pathname } = useLocation()
   const { settings } = useApp()
   // Elke pagina begint bovenaan (ook na openen of terug naar Home).
   useEffect(() => {
     window.scrollTo(0, 0)
+    applyUpdateIfPending()
   }, [pathname])
   return (
     <div className="relative min-h-dvh">

@@ -81,7 +81,7 @@ export default function Bingo() {
 
   return (
     <div>
-      <PageHeader title="Vakantiebingo" subtitle="Streep af wat je ziet gebeuren" icon={<Grid3x3 className="text-ice-300" />} />
+      <PageHeader title="Mijn bingo kaart" subtitle="Streep af wat je ziet gebeuren" icon={<Grid3x3 className="text-ice-300" />} />
       <Tabs value={tab} onChange={setTab} options={[{ value: 'kaart', label: 'Mijn kaart' }, { value: 'stand', label: 'Stand' }]} />
 
       {tab === 'kaart' && (

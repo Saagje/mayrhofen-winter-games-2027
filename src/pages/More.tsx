@@ -10,7 +10,7 @@ export default function More() {
     { to: '/pistes', icon: Snow, label: 'Pistes & condities', sub: 'Liften, pistes, sneeuw en lawinegevaar' },
     { to: '/kaart', icon: MapIcon, label: 'Kaart', sub: 'Waar is iedereen + favoriete plekken' },
     { to: '/info', icon: InfoIcon, label: 'Reisinfo', sub: 'Verblijf, skipas, noodnummers' },
-    { to: '/bingo', icon: Grid3x3, label: 'Vakantiebingo', sub: 'Jouw eigen bingokaart' },
+    { to: '/bingo', icon: Grid3x3, label: 'Mijn bingo kaart', sub: 'Streep af wat je ziet gebeuren' },
     { to: '/rad', icon: Disc3, label: 'Challenge rad', sub: 'Draai en doe wat het rad zegt' },
     { to: '/prestaties', icon: Medal, label: 'Prestaties', sub: 'Verdien badges' },
     { to: '/duels', icon: Swords, label: 'Duels', sub: 'Daag iemand uit' },

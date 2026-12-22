@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
 import { PageBoundary, reloadOnceForNewVersion } from './components/PageBoundary'
+import { startUpdater } from './lib/updater'
 
 // Bij openen altijd bovenaan beginnen (iOS herstelt anders de oude scrollpositie).
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
@@ -11,6 +12,9 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 window.addEventListener('vite:preloadError', (e) => {
   if (reloadOnceForNewVersion()) e.preventDefault()
 })
+
+// Nieuwe versie automatisch ophalen (ook bij terugkeren naar de app).
+startUpdater()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
