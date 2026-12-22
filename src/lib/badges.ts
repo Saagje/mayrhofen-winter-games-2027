@@ -11,7 +11,6 @@ const sum = <T,>(rows: T[], f: (r: T) => number) => rows.reduce((a, r) => a + f(
 export function badgeList(d: BadgeData): Badge[] {
   const ski = (pid: string) => d.ski.filter((s) => s.participant_id === pid)
   const maxDayKm = Math.max(0, ...d.ski.map((s) => Number(s.km)))
-  const fineTotal = (pid: string) => sum(d.fines.filter((f) => f.participant_id === pid), (f) => f.amount_cents)
   return [
     { id: 'km100', emoji: '⛷️', name: 'Kilometervreter', desc: '100 km geskied', goal: 100, value: (p) => sum(ski(p), (s) => Number(s.km)) },
     { id: 'everest', emoji: '🏔️', name: 'Mount Everest', desc: '8.848 hoogtemeters', goal: 8848, value: (p) => sum(ski(p), (s) => s.vertical_m) },
