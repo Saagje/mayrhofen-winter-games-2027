@@ -10,9 +10,10 @@ import { Avatar, Empty, Modal, PageHeader, Section, Spinner, toast } from '../co
 import { ParticipantPicker } from '../components/ParticipantPicker'
 import { Podium } from '../components/Podium'
 import { formatDay } from '../lib/time'
+import { MedalsCard, medalStates } from '../components/Medals'
 
 export default function Votes() {
-  const { participants } = useApp()
+  const { participants, byId, settings } = useApp()
   const [params] = useSearchParams()
   const data = useLive(['vote_rounds', 'vote_round_categories', 'vote_categories', 'vote_progress', 'round_results'], async () => {
     const [rounds, rc, cats, progress, results] = await Promise.all([
@@ -53,10 +54,16 @@ export default function Votes() {
   return (
     <div>
       <PageHeader title="Stemrondes" subtitle="Anoniem stemmen" icon={<VoteIcon className="text-orange-400" />} />
-      {visible.length === 0 && <Empty icon="🗳️" text="Er zijn nog geen stemrondes. De beheerder opent elke dag een nieuwe ronde." />}
+      {visible.length === 0 && (
+        <Empty
+          icon="🗳️"
+          text={settings?.vote_auto ? `Elke avond om ${settings.vote_open_time.slice(0, 5)} gaat de stemronde vanzelf open. Om ${settings.vote_close_time.slice(0, 5)} is de uitslag bekend.` : 'Er zijn nog geen stemrondes. De beheerder opent elke dag een nieuwe ronde.'}
+        />
+      )}
       {open.map((r) => (
         <OpenRound key={r.id} round={r} data={data.data!} activeCount={participants.filter((p) => p.active).length} />
       ))}
+      <MedalsCard states={medalStates(rounds, data.data.results, [...data.data.cats.values()])} byId={byId} />
       {closed.map((r) => (
         <div key={r.id} className="card mb-4 flex items-center gap-3 p-4">
           <Lock className="text-ice-300" />

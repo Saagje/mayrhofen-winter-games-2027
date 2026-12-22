@@ -3,6 +3,7 @@ import { Info as InfoIcon, MountainSnow as Snow, Map as MapIcon, Medal, Disc3, G
 import { useApp } from '../lib/app'
 import { Avatar, PageHeader, toast } from '../components/ui'
 import { PushToggle } from '../components/PushToggle'
+import { openIntro } from '../components/Intro'
 
 export default function More() {
   const { me, logout, settings } = useApp()
@@ -54,6 +55,11 @@ export default function More() {
           </Link>
         ))}
       </div>
+      <button onClick={openIntro} className="card mb-4 flex w-full items-center gap-3 px-4 py-3.5 text-left">
+        <span className="grid h-10 w-10 place-items-center rounded-2xl bg-orange-500/15 text-xl">💡</span>
+        <div className="flex-1"><p className="font-semibold">Uitleg van de app</p><p className="text-xs text-white/50">Punten, duels en wat er elke dag gebeurt</p></div>
+        <ChevronRight size={18} className="text-white/30" />
+      </button>
       <PushToggle />
       <div className="card mb-4 p-4 text-sm text-white/70">
         <p className="mb-1 font-semibold text-white">📲 Op je beginscherm zetten</p>

@@ -15,7 +15,17 @@ const statusChip: Record<RoundStatus, string> = {
 }
 
 export function RoundsAdmin() {
-  const { days, today, participants } = useApp()
+  const { days, today, participants, settings } = useApp()
+  const [auto, setAuto] = useState(settings?.vote_auto ?? true)
+  const [openT, setOpenT] = useState(settings?.vote_open_time?.slice(0, 5) ?? '17:00')
+  const [closeT, setCloseT] = useState(settings?.vote_close_time?.slice(0, 5) ?? '20:30')
+
+  async function saveAuto() {
+    if (closeT <= openT) return toast('De uitslagtijd moet na de openingstijd liggen', 'err')
+    const r = await supabase.from('settings').update({ vote_auto: auto, vote_open_time: openT, vote_close_time: closeT }).eq('id', 1)
+    if (r.error) return toast(errMsg(r.error), 'err')
+    toast('Opgeslagen')
+  }
   const confirm = useConfirm()
   const data = useLive(['vote_rounds', 'vote_round_categories', 'vote_categories', 'vote_progress'], async () => {
     const [rounds, rc, cats, prog] = await Promise.all([
@@ -93,6 +103,21 @@ export function RoundsAdmin() {
   return (
     <div>
       {confirm.node}
+      <Section title="Elke avond automatisch">
+        <div className="card space-y-3 p-4">
+          <label className="flex items-center gap-3">
+            <input type="checkbox" className="h-5 w-5 accent-orange-500" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
+            <span className="text-sm">Stemronde vanzelf openen en de uitslag vanzelf bekendmaken (dag 1 t/m de dag vóór vertrek)</span>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block"><span className="label">Open om</span><input type="time" className="input" value={openT} onChange={(e) => setOpenT(e.target.value)} /></label>
+            <label className="block"><span className="label">Uitslag om</span><input type="time" className="input" value={closeT} onChange={(e) => setCloseT(e.target.value)} /></label>
+          </div>
+          <button className="btn-primary w-full" onClick={saveAuto}>Opslaan</button>
+          <p className="text-xs text-white/50">In de automatische ronde zitten altijd de drie medailles (Topper, Pechvogel, Clown) plus 2 wisselende categorieën. Heb je voor die dag zelf al een ronde gemaakt, dan maakt de app er geen extra bij. Je kunt een ronde ook altijd zelf eerder sluiten of bekendmaken. Zet je de finale aan, dan wordt een lopende ronde meteen bekendgemaakt, zodat de finale klopt.</p>
+        </div>
+      </Section>
+
       <Section title="Nieuwe stemronde">
         <div className="card space-y-3 p-4">
           <label className="block">

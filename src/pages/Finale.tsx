@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Maximize, X, Heart } from 'lucide-react'
 import confetti from 'canvas-confetti'
+import { medalStates } from '../components/Medals'
 import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
 import { useSignedUrls } from '../hooks/useSignedUrls'
@@ -51,7 +52,7 @@ export default function Finale() {
       rpc<MorningTotal[]>('morning_totals').catch(() => [] as MorningTotal[]),
     ])
     const pub = new Set((rounds as VoteRound[]).map((r) => r.id))
-    return { ski: ski as SkiStat[], results: (results as RoundResult[]).filter((r) => pub.has(r.round_id)), cats: cats as VoteCategory[], photos: photos as Photo[], likes: likes as PhotoLike[], quotes: quotes as Quote[], qlikes: qlikes as QuoteLike[], dumb: dumb as DumbThing[], dumbRes,
+    return { rounds: rounds as VoteRound[], allResults: results as RoundResult[], ski: ski as SkiStat[], results: (results as RoundResult[]).filter((r) => pub.has(r.round_id)), cats: cats as VoteCategory[], photos: photos as Photo[], likes: likes as PhotoLike[], quotes: quotes as Quote[], qlikes: qlikes as QuoteLike[], dumb: dumb as DumbThing[], dumbRes,
       drinks: drinks as { participant_id: string }[], fines: fines as { participant_id: string; amount_cents: number }[], bwins: bwins as BingoWin[],
       duels: duels as Duel[], subs: subs as { participant_id: string }[], mq: mq as MorningQuestion[], mt }
   })
@@ -263,6 +264,25 @@ export default function Finale() {
           ))}
         </div>
       )}
+    </div>,
+    // medailles
+    <div key="medailles" className="w-full max-w-5xl">
+      <Title kicker="Wie mag hem houden?" title="De wisselmedailles" />
+      <div className="grid gap-[2vmin] md:grid-cols-3">
+        {medalStates(d.rounds, d.allResults, d.cats).map((m, i) => (
+          <div key={m.slug} className="card animate-pop p-[2.5vmin] text-center" style={{ animationDelay: `${i * 400}ms` }}>
+            <p className="text-[7vmin]">{m.icon}</p>
+            <p className="text-[2.2vmin] text-ice-300">{m.cat?.emoji} {m.cat?.name}</p>
+            {m.leaders.length === 0 ? <p className="mt-2 text-[2.4vmin] text-white/60">Niet uitgereikt</p> : (
+              <>
+                <div className="mt-2 flex justify-center -space-x-3">{m.leaders.map((id) => <Avatar key={id} p={byId.get(id)} size={110} ring="gold" />)}</div>
+                <p className="h-display mt-2 text-[4vmin]">{m.leaders.map((id) => byId.get(id)?.name).join(' & ')}</p>
+                <p className="text-[2.4vmin] text-orange-400">{m.wins[0].n}× gewonnen{m.leaders.length > 1 ? ' · gelijk: duel beslist!' : ''}</p>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
     </div>,
     // 3 foto's
     <div key="3" className="w-full max-w-6xl">

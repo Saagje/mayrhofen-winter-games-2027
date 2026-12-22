@@ -22,6 +22,9 @@ export type Settings = {
   morning_points: number
   morning_result_deadline: string
   start_points: number
+  vote_auto: boolean
+  vote_open_time: string
+  vote_close_time: string
 }
 
 export type SkiStat = {
@@ -41,7 +44,7 @@ export type SkiStat = {
 
 export type VoteCategory = { id: string; slug: string; name: string; emoji: string; description: string | null; active: boolean; sort: number }
 export type RoundStatus = 'concept' | 'open' | 'gesloten' | 'gepubliceerd'
-export type VoteRound = { id: string; day: string; title: string; status: RoundStatus; opened_at: string | null; closed_at: string | null; published_at: string | null; created_at: string }
+export type VoteRound = { id: string; day: string; title: string; status: RoundStatus; opened_at: string | null; closed_at: string | null; published_at: string | null; created_at: string; auto?: boolean }
 export type RoundCategory = { round_id: string; category_id: string }
 export type VoteProgress = { round_id: string; category_id: string; voters: number }
 export type RoundResult = { round_id: string; category_id: string; participant_id: string; votes: number; place: number; points: number }

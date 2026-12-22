@@ -4,6 +4,7 @@ import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
 import { supabase, q, errMsg } from '../lib/supabase'
 import type { TripInfo } from '../lib/types'
+import { EmergencyCard } from '../components/Emergency'
 import { Empty, Modal, PageHeader, Spinner, toast, useConfirm } from '../components/ui'
 
 export default function Info() {
@@ -25,6 +26,7 @@ export default function Info() {
     <div>
       {confirm.node}
       <PageHeader title="Reisinfo" subtitle="Alles wat je moet weten" icon={<InfoIcon className="text-ice-300" />} right={admin && <button className="btn-primary btn-sm" onClick={() => setEdit({ emoji: 'ℹ️', sort: data.data!.length + 1 })}><Plus size={18} /> Blok</button>} />
+      <EmergencyCard />
       {data.data.length === 0 ? (
         <Empty icon="ℹ️" text="Nog geen reisinformatie." />
       ) : (
