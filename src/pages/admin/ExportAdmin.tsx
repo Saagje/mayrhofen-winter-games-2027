@@ -26,7 +26,7 @@ function toCsv(rows: Record<string, unknown>[]) {
 }
 
 export function ExportAdmin() {
-  const { participants, ledger, today } = useApp()
+  const { participants, ledger, today, settings } = useApp()
   const [busy, setBusy] = useState(false)
   const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
 
@@ -56,7 +56,7 @@ export function ExportAdmin() {
     }
   }
   function exportStandings() {
-    const rows = computeStandings(participants, ledger, { today }).map((s) => {
+    const rows = computeStandings(participants, ledger, { today, base: settings?.start_points ?? 0 }).map((s) => {
       const by = (src: string) => ledger.filter((r) => r.participant_id === s.participant.id && r.source === src).reduce((a, r) => a + r.points, 0)
       return { positie: s.rank, naam: s.participant.name, totaal: s.points, stemrondes: by('stemmen'), voorspellingen: by('voorspellingen'), ski: by('ski'), awards: by('award'), bonus: by('bonus') }
     })

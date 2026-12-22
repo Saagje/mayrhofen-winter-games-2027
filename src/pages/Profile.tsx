@@ -11,11 +11,11 @@ import { Avatar, Modal, Section, Spinner, medalFor, toast } from '../components/
 import { formatDay, minutesToText } from '../lib/time'
 import { num } from '../lib/format'
 
-const sourceLabel: Record<string, string> = { stemmen: 'Stemrondes', voorspellingen: 'Voorspellingen', ski: 'Ski', bonus: 'Bonus', award: 'Awards', bingo: 'Bingo', opdrachten: 'Opdrachten', duels: 'Duels', duos: "Duo's" }
+const sourceLabel: Record<string, string> = { stemmen: 'Stemrondes', voorspellingen: 'Voorspellingen', ski: 'Ski', bonus: 'Bonus', award: 'Awards', bingo: 'Bingo', opdrachten: 'Opdrachten', duels: 'Duels', duos: "Duo's", ochtend: 'Ochtendvragen' }
 
 export default function Profile() {
   const { id: paramId } = useParams()
-  const { meId, byId, participants, ledger, today, logout } = useApp()
+  const { meId, byId, participants, ledger, today, logout, settings } = useApp()
   const id = paramId ?? meId!
   const p = byId.get(id)
   const isMe = id === meId
@@ -37,7 +37,7 @@ export default function Profile() {
   }, [id])
 
   if (!p) return <Spinner label="Deelnemer laden…" />
-  const standing = computeStandings(participants, ledger, { today }).find((s) => s.participant.id === id)
+  const standing = computeStandings(participants, ledger, { today, base: settings?.start_points ?? 0 }).find((s) => s.participant.id === id)
   const mine = ledger.filter((r) => r.participant_id === id)
   const bySource = Object.entries(mine.reduce<Record<string, number>>((a, r) => ({ ...a, [r.source]: (a[r.source] ?? 0) + r.points }), {}))
   const d = data.data
@@ -92,8 +92,9 @@ export default function Profile() {
 
       <Section title="Punten">
         <div className="card p-4">
-          {bySource.length === 0 ? <p className="text-center text-sm text-white/50">Nog geen punten.</p> : (
+          {bySource.length === 0 && !settings?.start_points ? <p className="text-center text-sm text-white/50">Nog geen punten.</p> : (
             <div className="flex flex-wrap gap-2">
+              {!!settings?.start_points && <span className="chip bg-ice-400/15 text-sm">Startpunten: <b className="text-ice-200">{settings.start_points}</b></span>}
               {bySource.map(([s, n]) => <span key={s} className="chip bg-white/10 text-sm">{sourceLabel[s]}: <b className="text-orange-400">{n}</b></span>)}
             </div>
           )}

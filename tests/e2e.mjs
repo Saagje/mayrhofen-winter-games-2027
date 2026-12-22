@@ -349,7 +349,7 @@ ok((await u2.c.rpc('admin_set_morning_answer', { p_day: yV, p_question: mq[0].id
 ok((await admin.c.rpc('admin_set_morning_answer', { p_day: todayV, p_question: mq[0].id, p_ids: [u3.id] })).data?.ok === false, 'Niet invullen zolang voorspellen open is')
 ok((await admin.c.rpc('admin_set_morning_answer', { p_day: yV, p_question: mq[0].id, p_ids: [u2.id] })).data?.ok === true, 'Beheerder vult antwoord in')
 let ol = (await u2.c.from('points_ledger').select('*').eq('source', 'ochtend')).data
-ok(ol.length === 1 && ol[0].participant_id === u3.id && ol[0].points === 2, 'Goede voorspelling levert 2 punten op')
+ok(ol.length === 1 && ol[0].participant_id === u3.id && ol[0].points === 1, 'Goede voorspelling levert 1 punt op')
 ok((await admin.c.rpc('admin_set_morning_answer', { p_day: yV, p_question: mq[0].id, p_ids: [u3.id] })).data?.ok === true, 'Antwoord corrigeren')
 ol = (await u2.c.from('points_ledger').select('*').eq('source', 'ochtend')).data
 ok(ol.length === 1 && ol[0].participant_id === u2.id, 'Punten volgen de correctie')

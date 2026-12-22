@@ -57,7 +57,7 @@ export default function Finale() {
   })
 
   const allowed = settings?.finale_active || me?.is_admin
-  const standings = computeStandings(participants, ledger, { today })
+  const standings = computeStandings(participants, ledger, { today, base: settings?.start_points ?? 0 })
   const [count, setCount] = useState(9)
   const go = useCallback((d: number) => setStep((s) => Math.max(0, Math.min(count - 1, s + d))), [count])
 

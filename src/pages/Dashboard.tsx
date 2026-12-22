@@ -51,7 +51,7 @@ export default function Dashboard() {
     [meId, today],
   )
 
-  const standings = computeStandings(participants, ledger, { today })
+  const standings = computeStandings(participants, ledger, { today, base: settings?.start_points ?? 0 })
   const mine = standings.find((s) => s.participant.id === meId)
   const todayPoints = ledger.filter((r) => r.participant_id === meId && r.day === today).reduce((a, r) => a + r.points, 0)
   const thumbs = useSignedUrls((data.data?.photos ?? []).map((p) => p.thumb_path))
@@ -103,7 +103,7 @@ export default function Dashboard() {
       <Link to="/klassement" className="mb-5 grid grid-cols-3 gap-3">
         <div className="card p-4 text-center">
           <p className="text-xs font-semibold text-ice-300">Positie</p>
-          <p className="h-display text-3xl">{mine && mine.points > 0 ? (medalFor(mine.rank) ?? `#${mine.rank}`) : '–'}</p>
+          <p className="h-display text-3xl">{mine && mine.earned !== 0 ? (medalFor(mine.rank) ?? `#${mine.rank}`) : '–'}</p>
         </div>
         <div className="card p-4 text-center">
           <p className="text-xs font-semibold text-ice-300">Punten</p>

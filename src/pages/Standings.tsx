@@ -13,7 +13,7 @@ import { num } from '../lib/format'
 type Tab = 'algemeen' | 'dag' | 'ski' | 'awards' | 'voorspellingen' | 'km' | 'afdalingen' | 'hoogtemeters'
 
 export default function Standings() {
-  const { participants, ledger, today, days } = useApp()
+  const { participants, ledger, today, days, settings } = useApp()
   const [tab, setTab] = useState<Tab>('algemeen')
   const defaultDay = days.includes(today) ? today : days[0]
   const [day, setDay] = useState(defaultDay)
@@ -22,7 +22,13 @@ export default function Standings() {
   const sum = (pid: string, f: (s: SkiStat) => number) => (ski.data ?? []).filter((s) => s.participant_id === pid).reduce((a, s) => a + f(s), 0)
 
   let content
-  if (tab === 'algemeen') content = <Leaderboard rows={computeStandings(participants, ledger, { today })} />
+  if (tab === 'algemeen')
+    content = (
+      <>
+        <Leaderboard rows={computeStandings(participants, ledger, { today, base: settings?.start_points ?? 0 })} />
+        {!!settings?.start_points && <p className="mt-3 px-2 text-center text-xs text-white/40">Iedereen begint met {settings.start_points} startpunten. Die tellen alleen mee in dit totaal.</p>}
+      </>
+    )
   else if (tab === 'dag') content = <Leaderboard rows={computeStandings(participants, ledger, { day })} showChange={false} empty="Nog geen punten op deze dag" />
   else if (tab === 'ski') content = <Leaderboard rows={computeStandings(participants, ledger, { today, sources: ['ski'] })} />
   else if (tab === 'awards') content = <Leaderboard rows={computeStandings(participants, ledger, { today, sources: ['stemmen', 'award'] })} />

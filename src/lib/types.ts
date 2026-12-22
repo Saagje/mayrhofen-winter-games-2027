@@ -21,6 +21,7 @@ export type Settings = {
   duel_daily_limit: number
   morning_points: number
   morning_result_deadline: string
+  start_points: number
 }
 
 export type SkiStat = {
@@ -48,7 +49,7 @@ export type RoundResult = { round_id: string; category_id: string; participant_i
 export type Question = { id: string; question: string; sort: number; deadline: string; status: 'open' | 'gesloten' | 'beoordeeld'; correct_ids: string[]; points: number; graded_at: string | null }
 export type Prediction = { id: string; question_id: string; participant_id: string; answer_id: string; updated_at: string }
 
-export type LedgerRow = { participant_id: string; source: 'stemmen' | 'voorspellingen' | 'ski' | 'bonus' | 'award' | 'bingo' | 'opdrachten' | 'duels' | 'duos'; points: number; day: string; label: string }
+export type LedgerRow = { participant_id: string; source: 'stemmen' | 'voorspellingen' | 'ski' | 'bonus' | 'award' | 'bingo' | 'opdrachten' | 'duels' | 'duos' | 'ochtend'; points: number; day: string; label: string }
 export type Bonus = { id: string; participant_id: string; points: number; reason: string; day: string; created_at: string }
 export type Award = { id: string; participant_id: string; title: string; emoji: string; description: string | null; points: number; day: string }
 

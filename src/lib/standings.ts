@@ -3,6 +3,8 @@ import type { LedgerRow, Participant } from './types'
 export type Standing = {
   participant: Participant
   points: number
+  /** Verdiende punten, zonder startpunten */
+  earned: number
   rank: number
   prevRank: number | null
   change: number | null
@@ -26,7 +28,7 @@ export function rankBy<T>(items: T[], score: (t: T) => number): Map<T, number> {
 export function computeStandings(
   participants: Participant[],
   rows: LedgerRow[],
-  opts: { sources?: LedgerRow['source'][]; day?: string; today?: string } = {},
+  opts: { sources?: LedgerRow['source'][]; day?: string; today?: string; base?: number } = {},
 ): Standing[] {
   const active = participants.filter((p) => p.active)
   const filtered = rows.filter((r) => (!opts.sources || opts.sources.includes(r.source)) && (!opts.day || r.day === opts.day))
@@ -43,7 +45,8 @@ export function computeStandings(
     .map((p) => {
       const rank = ranks.get(p)!
       const prevRank = hasPrev ? prevRanks.get(p)! : null
-      return { participant: p, points: total.get(p.id) ?? 0, rank, prevRank, change: prevRank === null ? null : prevRank - rank }
+      const earned = total.get(p.id) ?? 0
+      return { participant: p, points: earned + (opts.base ?? 0), earned, rank, prevRank, change: prevRank === null ? null : prevRank - rank }
     })
     .sort((a, b) => a.rank - b.rank || a.participant.name.localeCompare(b.participant.name))
 }
@@ -53,6 +56,6 @@ export function computeMetricStandings(participants: Participant[], score: (p: P
   const active = participants.filter((p) => p.active)
   const ranks = rankBy(active, score)
   return active
-    .map((p) => ({ participant: p, points: score(p), rank: ranks.get(p)!, prevRank: null, change: null }))
+    .map((p) => ({ participant: p, points: score(p), earned: score(p), rank: ranks.get(p)!, prevRank: null, change: null }))
     .sort((a, b) => a.rank - b.rank || a.participant.name.localeCompare(b.participant.name))
 }
