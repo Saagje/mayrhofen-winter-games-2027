@@ -196,7 +196,7 @@ export default function Morning() {
                     )
                   )}
                   {!predictOpen && !resultOpen && !final && (
-                    <p className="text-sm text-white/60">{my ? <>Jij voorspelde: <b className="text-white">{byId.get(my)?.name}</b></> : 'Je hebt niets voorspeld.'}</p>
+                    <p className="text-sm text-white/60">{my ? <>Jij voorspelde: <b className="text-white">{byId.get(my)?.name}</b></> : beforeTrip ? 'Nog niet begonnen.' : 'Je hebt niets voorspeld.'}</p>
                   )}
                 </div>
               )
