@@ -70,6 +70,7 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Kruiwagenrace: wie wint met een teamgenoot',
     'Wie maakt de mooiste koprol-landing in de sneeuw',
     'Wie gooit een sneeuwbal het verst met de zwakke hand',
+    'Wie rolt als een boomstam het rechtst naar beneden',
   ],
 }
 
