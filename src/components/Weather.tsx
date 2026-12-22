@@ -5,8 +5,8 @@ import { formatDay } from '../lib/time'
 const URL =
   'https://api.open-meteo.com/v1/forecast?latitude=47.1667&longitude=11.8667&elevation=630' +
   '&current=temperature_2m,apparent_temperature,weather_code' +
-  '&daily=temperature_2m_max,temperature_2m_min,weather_code,snowfall_sum&timezone=Europe%2FVienna&forecast_days=5'
-const CACHE = 'mwg-weer'
+  '&daily=temperature_2m_max,temperature_2m_min,weather_code,snowfall_sum&timezone=Europe%2FVienna&forecast_days=14'
+const CACHE = 'mwg-weer14'
 
 type W = {
   current: { temperature_2m: number; apparent_temperature: number; weather_code: number; time: string }
@@ -63,10 +63,11 @@ export function Weather() {
           <p className="text-xs text-white/60">{label} · voelt als {t(w.current.apparent_temperature)}</p>
         </div>
       </div>
-      <div className="mt-3 grid grid-cols-5 gap-1 text-center">
+      <div className="no-scrollbar -mx-4 mt-3 flex snap-x snap-mandatory gap-1 overflow-x-auto px-4 text-center">
         {w.daily.time.map((d, i) => (
-          <div key={d} className="rounded-xl bg-white/5 py-2">
+          <div key={d} className="w-[calc((100%-1rem)/5)] shrink-0 snap-start rounded-xl bg-white/5 py-2">
             <p className="text-[10px] text-white/50">{i === 0 ? 'Vandaag' : formatDay(d).split(' ')[0]}</p>
+            <p className="text-[10px] text-white/35">{Number(d.slice(8))}/{Number(d.slice(5, 7))}</p>
             <p className="text-xl">{icon(w.daily.weather_code[i])[0]}</p>
             <p className="text-xs font-semibold">{t(w.daily.temperature_2m_max[i])}</p>
             <p className="text-[11px] text-white/50">{t(w.daily.temperature_2m_min[i])}</p>
@@ -74,6 +75,7 @@ export function Weather() {
           </div>
         ))}
       </div>
+      <p className="mt-2 text-center text-[10px] text-white/40">Swipe voor 14 dagen →</p>
     </div>
   )
 }
