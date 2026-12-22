@@ -53,7 +53,7 @@ export default function Duels() {
     <div>
       {confirm.node}
       <PageHeader title="Duels" subtitle="Daag iemand uit" icon={<Swords className="text-ice-300" />} right={<button className="btn-primary btn-sm" onClick={() => setOpen(true)}><Plus size={18} /> Uitdagen</button>} />
-      <p className="mb-3 px-1 text-sm text-white/60">Elke ochtend loot de app voor iedereen een duel van de dag. Je kunt ook zelf iemand uitdagen; de app loot dan wat jullie gaan doen. De verliezer tikt op “Ik heb verloren” (of de groep stemt bij onenigheid), de winnaar pakt 5 punten af en de verliezer draait automatisch één keer aan het challengerad 🎡.</p>
+      <p className="mb-3 px-1 text-sm text-white/60">Elke ochtend loot de app voor iedereen een duel van de dag. Je kunt ook zelf iemand uitdagen; de app loot dan wat jullie gaan doen. De verliezer tikt op “Ik heb verloren” (of de groep stemt bij onenigheid), de winnaar pakt 5 punten af en de verliezer draait automatisch één keer aan het challenge rad 🎡.</p>
       {top.length > 0 && (
         <div className="card mb-3 flex gap-3 overflow-x-auto p-3">
           {top.map(([pid, r]) => (
