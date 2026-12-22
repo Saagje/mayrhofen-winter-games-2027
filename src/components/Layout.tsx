@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { House, Trophy, Vote, Camera, Ellipsis } from 'lucide-react'
 import { Backdrop } from './Mountains'
@@ -19,9 +19,15 @@ const moreRoutes = ['/meer', '/ochtend', '/uitspraken', '/domme-dingen', '/bingo
 export function Layout() {
   const { pathname } = useLocation()
   const { settings } = useApp()
+  // Elke pagina begint bovenaan (ook na openen of terug naar Home).
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
   return (
     <div className="relative min-h-dvh">
       <Backdrop />
+      {/* Effen balk achter de klok/notch, zodat er niets onleesbaar onder de statusbalk schuift. */}
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-navy-900" />
       <main className="mx-auto max-w-2xl px-4 pb-32">
         {settings?.finale_active && pathname !== '/finale' && (
           <NavLink to="/finale" className="mt-[calc(env(safe-area-inset-top)+0.75rem)] block rounded-2xl bg-gradient-to-r from-orange-500 to-gold px-4 py-3 text-center font-bold text-navy-900 shadow-lg">

@@ -4,6 +4,9 @@ import './index.css'
 import App from './App'
 import { PageBoundary, reloadOnceForNewVersion } from './components/PageBoundary'
 
+// Bij openen altijd bovenaan beginnen (iOS herstelt anders de oude scrollpositie).
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+
 // Oude paginabestanden weg na een update? Dan één keer herladen.
 window.addEventListener('vite:preloadError', (e) => {
   if (reloadOnceForNewVersion()) e.preventDefault()
