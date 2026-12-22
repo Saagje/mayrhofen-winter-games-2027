@@ -340,7 +340,7 @@ ok((await u2.c.rpc('push_subscriber_count')).data === 0 && (await admin.c.rpc('p
 ok((await anon.rpc('push_remove_endpoints', { p_secret: 'fout', p_endpoints: ['https://push.example.com/abc'] })).error == null && sql("select count(*) from private.push_subscriptions") === '1', 'Opruimen met fout geheim doet niets')
 ok(!!(await u2.c.rpc('admin_test_push')).error, 'Testmelding alleen voor beheerder')
 // Ochtendvragen als dagvoorspelling: gisteren voorspeld, vandaag stemmen wie het echt was.
-sql(`update public.settings set morning_deadline = '23:59' where id = 1`)
+sql(`update public.settings set morning_deadline = '23:59', morning_result_deadline = '23:59' where id = 1`)
 const yV = sql(`select (public.vienna_today() - 1)::text`)
 sql(`insert into public.morning_answers(day, question_id, participant_id, answer_id) values ('${yV}', '${mq[0].id}', '${u2.id}', '${u3.id}'), ('${yV}', '${mq[0].id}', '${u3.id}', '${u2.id}')`)
 ok((await u2.c.rpc('morning_predictions', { p_day: yV })).data.length === 0, 'Voorspellingen geheim tot de uitslag')
@@ -353,6 +353,12 @@ ok((await u2.c.rpc('save_morning_result_vote', { p_day: yV, p_question: mq[0].id
 const ol = (await u2.c.from('points_ledger').select('*').eq('source', 'ochtend')).data
 ok(ol.length === 1 && ol[0].participant_id === u2.id && ol[0].points === 2, 'Goede voorspelling levert 2 punten op')
 ok((await u2.c.rpc('morning_predictions', { p_day: yV })).data.length === 2, 'Na de uitslag zie je wie wat voorspelde')
+const tq = mq.find((x) => x.about_tomorrow)
+ok(!!tq && (await u2.c.rpc('save_morning_result_vote', { p_day: todayV, p_question: tq.id, p_pick: u3.id })).data?.ok === false, 'Morgen-vraag: stemmen pas de ochtend erna')
+sql(`update public.settings set trip_end = current_date + 1 where id = 1`)
+ok((await u2.c.rpc('save_morning_answer', { p_day: todayV, p_question: tq.id, p_answer: u3.id })).data?.ok === false, 'Morgen-vraag overgeslagen op de laatste dag')
+ok((await u2.c.rpc('save_morning_answer', { p_day: todayV, p_question: mq[1].id, p_answer: u3.id })).data?.ok === true, 'Gewone vraag op de laatste dag kan wel')
+sql(`update public.settings set trip_end = current_date + 3 where id = 1`)
 const mt = (await u2.c.rpc('morning_totals')).data
 ok(mt.length === 1 && mt[0].votes === 2, 'Ochtendvragen-totalen')
 

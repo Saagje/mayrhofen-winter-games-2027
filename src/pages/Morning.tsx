@@ -18,15 +18,21 @@ const viennaHM = (now: number) =>
 export function morningOpen(today: string, start: string, end: string, deadline: string, now: number) {
   return today >= start && today < end && viennaHM(now) < deadline.slice(0, 5)
 }
-/** Kan er over de uitslag van dag `day` gestemd worden? Van 17:00 die dag tot de sluitingstijd de ochtend erna. */
-export function morningResultOpen(day: string, today: string, start: string, end: string, deadline: string, now: number, closed: boolean) {
-  if (closed || day < start || day >= end) return false
-  const hm = viennaHM(now)
-  return (today === day && hm >= '17:00') || (today === addDays(day, 1) && hm < deadline.slice(0, 5))
+/** Mag deze vraag op deze dag? Vragen over "morgen" vallen af op de laatste voorspeldag (de finaledag). */
+export function questionOnDay(qq: MorningQuestion, day: string, end: string) {
+  return !(qq.about_tomorrow && day >= addDays(end, -1))
 }
-function morningFinal(day: string, today: string, deadline: string, now: number, closed: boolean) {
+/** Is de uitslag van dag `day` nog niet definitief? Hij staat vast om de uitslagtijd de ochtend erna. */
+function morningFinal(day: string, today: string, resultDeadline: string, now: number, closed: boolean) {
   const next = addDays(day, 1)
-  return closed || today > next || (today === next && viennaHM(now) >= deadline.slice(0, 5))
+  return closed || today > next || (today === next && viennaHM(now) >= resultDeadline.slice(0, 5))
+}
+/** Stemmen over de uitslag: gewone vragen vanaf 17:00 die dag, vragen over "morgen" vanaf 07:00 de ochtend erna. */
+export function morningResultOpen(qq: MorningQuestion, day: string, today: string, start: string, end: string, resultDeadline: string, now: number, closed: boolean) {
+  if (day < start || day >= end || !questionOnDay(qq, day, end) || morningFinal(day, today, resultDeadline, now, closed)) return false
+  const hm = viennaHM(now)
+  if (qq.about_tomorrow) return today === addDays(day, 1) && hm >= '07:00'
+  return (today === day && hm >= '17:00') || today === addDays(day, 1)
 }
 
 type Mode = 'voorspellen' | 'uitslag'
@@ -37,6 +43,7 @@ export default function Morning() {
   const predDays = days.slice(0, -1)
   const pastDays = predDays.filter((d) => d <= today)
   const deadline = settings?.morning_deadline?.slice(0, 5) ?? '10:00'
+  const resultDeadline = settings?.morning_result_deadline?.slice(0, 5) ?? '12:00'
   const points = settings?.morning_points ?? 2
   const yesterday = addDays(today, -1)
 
@@ -48,13 +55,15 @@ export default function Morning() {
     return { list: list as MorningQuestion[], closed: new Set((closed as { day: string }[]).map((c) => c.day)) }
   })
   const closedSet = qs.data?.closed ?? new Set<string>()
-  const resOpenFor = (d: string) => !!settings && morningResultOpen(d, today, settings.trip_start, settings.trip_end, deadline, now, closedSet.has(d))
+  const allQs = qs.data?.list ?? []
+  const resOpenQ = (qq: MorningQuestion, d: string) => !!settings && morningResultOpen(qq, d, today, settings.trip_start, settings.trip_end, resultDeadline, now, closedSet.has(d))
+  const resOpenFor = (d: string) => allQs.some((qq) => resOpenQ(qq, d))
   const defaultDay = resOpenFor(yesterday) && !pastDays.includes(today) ? yesterday : pastDays.includes(today) ? today : pastDays[pastDays.length - 1] ?? predDays[0]
   const [day, setDay] = useState(defaultDay)
 
   const predictOpen = !!settings && day === today && morningOpen(today, settings.trip_start, settings.trip_end, deadline, now)
   const resultOpen = resOpenFor(day)
-  const final = morningFinal(day, today, deadline, now, closedSet.has(day))
+  const final = morningFinal(day, today, resultDeadline, now, closedSet.has(day))
 
   const [mine, setMine] = useState<Map<string, string>>(new Map())
   const [myVotes, setMyVotes] = useState<Map<string, string>>(new Map())
@@ -102,7 +111,7 @@ export default function Morning() {
   }
 
   const active = participants.filter((p) => p.active).length
-  const list = qs.data?.list ?? []
+  const list = settings ? allQs.filter((qq) => questionOnDay(qq, day, settings.trip_end)) : allQs
   const beforeTrip = !settings || today < settings.trip_start
   const showYesterdayBanner = day !== yesterday && resOpenFor(yesterday) && pastDays.includes(yesterday)
 
@@ -125,7 +134,8 @@ export default function Morning() {
       <PageHeader title="Ochtendvragen" subtitle={`Voorspel de dag · ${points} pt per goede voorspelling`} icon={<Sunrise className="text-orange-400" />} />
       <div className="card mb-4 p-4 text-sm text-white/70">
         <p className="mb-1 font-semibold text-white">Hoe werkt het? 🔮</p>
-        <p>Elke ochtend voorspel je tot <b>{deadline}</b> uur wie het vandaag wordt. Vanaf <b>17:00</b> tot {deadline} uur de volgende ochtend stemt de groep wie het écht was. Klopt jouw voorspelling, dan krijg je <b className="text-orange-400">{points} punten</b>.</p>
+        <p>Elke ochtend voorspel je tot <b>{deadline}</b> uur wie het vandaag wordt. Daarna stemt de groep wie het écht was: vanaf <b>17:00</b>, of voor vragen over de volgende ochtend (kater, ontbijt) vanaf <b>07:00</b> de ochtend erna. Stemmen kan tot <b>{resultDeadline}</b> uur de volgende dag. Klopt jouw voorspelling, dan krijg je <b className="text-orange-400">{points} punten</b>.</p>
+        <p className="mt-1 text-xs text-white/50">Op de laatste dag vallen de vragen over de volgende ochtend weg, zodat alles vóór de finale bekend is.</p>
         {beforeTrip && <p className="mt-1">Het begint op {settings ? formatDay(settings.trip_start) : 'de eerste dag'}.</p>}
       </div>
       {showYesterdayBanner && (
@@ -149,7 +159,7 @@ export default function Morning() {
               ) : final ? (
                 <span className="chip bg-gold/20 text-gold">Uitslag bekend</span>
               ) : (
-                <span className="chip bg-white/10"><Lock size={12} /> Uitslag stemmen vanaf 17:00</span>
+                <span className="chip bg-white/10"><Lock size={12} /> Wacht op de uitslag</span>
               )}
               <span className="flex items-center gap-1.5 text-white/70"><Users size={15} /> {predCount}/{active} voorspeld</span>
               {(resultOpen || final) && <span className="text-white/70">{voters}/{active} stemden over de uitslag</span>}
@@ -167,13 +177,13 @@ export default function Morning() {
                 <div key={qq.id} className="card p-4">
                   <p className="mb-2 font-bold">{qq.question}</p>
                   {predictOpen && pickButton(qq, 'voorspellen', my)}
-                  {!predictOpen && resultOpen && (
+                  {!predictOpen && resOpenQ(qq, day) && (
                     <>
                       {my && <p className="mb-2 text-xs text-white/60">Jij voorspelde: <b className="text-white">{byId.get(my)?.name}</b></p>}
                       {pickButton(qq, 'uitslag', myVote)}
                     </>
                   )}
-                  {!predictOpen && !resultOpen && final && (
+                  {!predictOpen && !resOpenQ(qq, day) && final && (
                     winners.length ? (
                       <div>
                         <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -195,8 +205,8 @@ export default function Morning() {
                       <p className="text-sm text-white/50">Er is niet over de uitslag gestemd.</p>
                     )
                   )}
-                  {!predictOpen && !resultOpen && !final && (
-                    <p className="text-sm text-white/60">{my ? <>Jij voorspelde: <b className="text-white">{byId.get(my)?.name}</b></> : beforeTrip ? 'Nog niet begonnen.' : 'Je hebt niets voorspeld.'}</p>
+                  {!predictOpen && !resOpenQ(qq, day) && !final && (
+                    <p className="text-sm text-white/60">{!beforeTrip && <span className="mb-1 block text-xs text-white/40">Stemmen over de uitslag {qq.about_tomorrow ? 'vanaf 07:00 morgenochtend' : 'vanaf 17:00'}.</span>}{my ? <>Jij voorspelde: <b className="text-white">{byId.get(my)?.name}</b></> : beforeTrip ? 'Nog niet begonnen.' : 'Je hebt niets voorspeld.'}</p>
                   )}
                 </div>
               )
