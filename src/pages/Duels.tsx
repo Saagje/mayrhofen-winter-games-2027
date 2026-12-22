@@ -111,7 +111,7 @@ export default function Duels() {
                     <button className="btn-ghost btn-sm flex-1" onClick={async () => (await confirm.ask(`Geef je toe dat je verloren hebt? ${byId.get(meId === d.challenger_id ? d.opponent_id : d.challenger_id)?.name ?? 'De ander'} krijgt dan meteen ${d.stake} punten, jij verliest er ${d.stake} en je draait automatisch aan het rad.`)) && call('concede_duel', { p_duel: d.id }, 'Sportief! Duel afgerond 🏳️')}>Ik heb verloren 🏳️</button>
                   )}
                   {d.status === 'geaccepteerd' && (iAmIn || me?.is_admin) && (
-                    <button className="btn-primary btn-sm flex-1" onClick={async () => (await confirm.ask(`Duel afronden? De stand is ${va}–${vb}.`)) && call('close_duel', { p_duel: d.id }, 'Duel afgerond')}>Afronden ({va}–{vb})</button>
+                    <button className="btn-primary btn-sm flex-1 flex-col gap-0! leading-tight" onClick={async () => (await confirm.ask(`Duel afronden? De stand is ${va}–${vb}.`)) && call('close_duel', { p_duel: d.id }, 'Duel afgerond')}><span>Afronden</span><span className="text-xs font-semibold opacity-80">({va}–{vb})</span></button>
                   )}
                   {((d.status === 'voorgesteld' && meId === d.challenger_id) || (me?.is_admin && (d.status === 'voorgesteld' || d.status === 'geaccepteerd'))) && (
                     <button className="btn-ghost btn-sm" onClick={async () => (await confirm.ask('Duel annuleren?')) && call('cancel_duel', { p_duel: d.id }, 'Duel geannuleerd')}>Annuleren</button>
