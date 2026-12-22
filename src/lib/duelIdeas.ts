@@ -11,6 +11,7 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Wie komt het mooist tot stilstand met een sneeuwwolk',
     'Wie maakt de beste piste-selfie met uitzicht',
     'Wie raakt als eerste bij de lift zijn ski-stok kwijt (hopelijk niemand)',
+    'Wie klikt het snelst beide ski\'s aan',
   ],
   '🚡 Lift & berg': [
     'Wie raadt het dichtst bij de hoogte van het bergstation',
@@ -19,6 +20,7 @@ export const DUEL_IDEAS: Record<string, string[]> = {
     'Steen-papier-schaar, best of 5, in de stoeltjeslift',
     'Wie zegt in de lift het langst niets',
     'Wie raadt het dichtst bij hoeveel mensen er in de gondel passen',
+    'Wie krijgt in de lift de meeste vreemden aan het zwaaien',
   ],
   '🍻 Après-ski': [
     'Wie zingt het meeste mee bij de après-ski (de groep beoordeelt)',
