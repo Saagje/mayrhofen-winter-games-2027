@@ -11,7 +11,7 @@ export default function More() {
     { to: '/kaart', icon: MapIcon, label: 'Kaart', sub: 'Waar is iedereen + favoriete plekken' },
     { to: '/info', icon: InfoIcon, label: 'Reisinfo', sub: 'Verblijf, skipas, noodnummers' },
     { to: '/bingo', icon: Grid3x3, label: 'Vakantiebingo', sub: 'Jouw eigen bingokaart' },
-    { to: '/rad', icon: Disc3, label: 'Challengerad', sub: 'Draai en doe wat het rad zegt' },
+    { to: '/rad', icon: Disc3, label: 'Challenge rad', sub: 'Draai en doe wat het rad zegt' },
     { to: '/prestaties', icon: Medal, label: 'Prestaties', sub: 'Verdien badges' },
     { to: '/duels', icon: Swords, label: 'Duels', sub: 'Daag iemand uit' },
     { to: '/drankjes', icon: Beer, label: 'Drankjesteller', sub: 'Wie wordt de drankkoning?' },

@@ -57,7 +57,7 @@ export default function Wheel() {
 
   return (
     <div>
-      <PageHeader title="Challengerad" subtitle="Draai en doe wat het rad zegt" icon={<span className="text-3xl">🎡</span>} />
+      <PageHeader title="Challenge rad" subtitle="Draai en doe wat het rad zegt" icon={<span className="text-3xl">🎡</span>} />
       {items.length === 0 ? (
         <Empty icon="🎡" text="Het rad is nog leeg. De beheerder kan opdrachten toevoegen." />
       ) : (

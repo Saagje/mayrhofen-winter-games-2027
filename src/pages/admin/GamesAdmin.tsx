@@ -185,7 +185,7 @@ export function GamesAdmin() {
         </div>
       </Section>
 
-      <Section title={`Challengerad (${wheel.filter((w) => w.active).length} actief)`}>
+      <Section title={`Challenge rad (${wheel.filter((w) => w.active).length} actief)`}>
         {simpleList('wheel_items', wheel, wText, setWText, 'Nieuwe opdracht voor het rad', 120)}
       </Section>
 
