@@ -54,7 +54,7 @@ export default function Duels() {
     <div>
       {confirm.node}
       <PageHeader title="Duels" subtitle="Daag iemand uit" icon={<Swords className="text-ice-300" />} right={<button className="btn-primary btn-sm" onClick={() => setOpen(true)}><Plus size={18} /> Uitdagen</button>} />
-      <p className="mb-3 px-1 text-sm text-white/60">Daag iemand uit voor een race, een weddenschap of wat dan ook. Wie verliest, tikt op “Ik heb verloren” en het duel is meteen klaar. Zijn jullie het niet eens? Dan stemt de rest van de groep. De winnaar krijgt de inzet aan punten, de verliezer verliest ze.</p>
+      <p className="mb-3 px-1 text-sm text-white/60">Daag iemand uit voor een race, een weddenschap of wat dan ook. Wie verliest, tikt op “Ik heb verloren” en het duel is meteen klaar. Zijn jullie het niet eens? Dan stemt de rest van de groep. De winnaar pakt 5 punten af van de verliezer.</p>
       {top.length > 0 && (
         <div className="card mb-3 flex gap-3 overflow-x-auto p-3">
           {top.map(([pid, r]) => (
@@ -135,7 +135,6 @@ function DuelForm({ duels, onClose, onSaved }: { duels: Duel[]; onClose: () => v
     duels.filter((d) => d.opponent_id === pid && viennaDate(new Date(d.created_at)) === today && d.status !== 'geweigerd' && d.status !== 'geannuleerd').length
   const [opp, setOpp] = useState('')
   const [title, setTitle] = useState('')
-  const [stake, setStake] = useState(2)
   const [showIdeas, setShowIdeas] = useState(false)
   const [cat, setCat] = useState(Object.keys(DUEL_IDEAS)[0])
   function surprise() {
@@ -145,7 +144,7 @@ function DuelForm({ duels, onClose, onSaved }: { duels: Duel[]; onClose: () => v
   async function save(e: React.FormEvent) {
     e.preventDefault()
     try {
-      await rpc('create_duel', { p_opponent: opp, p_title: title.trim(), p_stake: stake })
+      await rpc('create_duel', { p_opponent: opp, p_title: title.trim(), p_stake: 5 })
       toast('Uitdaging verstuurd ⚔️')
       onSaved()
       onClose()
@@ -187,12 +186,7 @@ function DuelForm({ duels, onClose, onSaved }: { duels: Duel[]; onClose: () => v
             </div>
           )}
         </div>
-        <div>
-          <span className="label">Inzet: {stake} punt{stake === 1 ? '' : 'en'}</span>
-          <div className="flex gap-2">
-            {[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} onClick={() => setStake(n)} className={`btn btn-sm flex-1 ${stake === n ? 'bg-orange-500' : 'bg-white/10'}`}>{n}</button>)}
-          </div>
-        </div>
+        <p className="rounded-2xl bg-white/5 p-3 text-sm text-white/70">Inzet: <b className="text-orange-400">5 punten</b>. De winnaar pakt ze af van de verliezer.</p>
         <button className="btn-primary w-full">Uitdagen</button>
       </form>
     </Modal>

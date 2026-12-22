@@ -18,6 +18,7 @@ export default function Wrapped() {
   const { meId, me, participants, ledger, today, settings, byId } = useApp()
   const { id } = useParams()
   const pid = id ?? meId ?? ''
+  // 'groep' toont het overzicht van de hele groep
   const [who, setWho] = useState(pid)
   const person = byId.get(who)
   const data = useLive([], async () => {
@@ -60,7 +61,8 @@ export default function Wrapped() {
         </div>
       </div>
     )
-  if (!data.data || !person) return <Spinner />
+  const isGroup = who === 'groep'
+  if (!data.data || (!person && !isGroup)) return <Spinner />
   const d = data.data
   const active = participants.filter((p) => p.active)
 
@@ -71,7 +73,7 @@ export default function Wrapped() {
   const vert = mySki.reduce((a, s) => a + s.vertical_m, 0)
   const runs = mySki.reduce((a, s) => a + s.runs, 0)
   const bestDay = [...mySki].sort((a, b) => Number(b.km) - Number(a.km))[0]
-  const kmRank = rankBy(active, (p) => d.ski.filter((s) => s.participant_id === p.id).reduce((a, s) => a + Number(s.km), 0)).get(person)
+  const kmRank = rankBy(active, (p) => d.ski.filter((s) => s.participant_id === p.id).reduce((a, s) => a + Number(s.km), 0)).get(person!)
 
   const wins = d.results.filter((r) => r.participant_id === who && r.place === 1)
   const catCount = new Map<string, number>()
@@ -109,10 +111,48 @@ export default function Wrapped() {
     ...(dumbCount ? [{ emoji: '🤦', title: 'Op de domme-dingenlijst', big: `${dumbCount}×`, color: 'from-rose-500 to-red-700' }] : []),
   ]
 
+  // ---- De hele groep ----
+  const nameOf = (id?: string | null) => (id ? byId.get(id)?.name ?? '?' : '?')
+  const topBy = (f: (pid: string) => number) => {
+    const r = active.map((p) => ({ p, v: f(p.id) })).sort((a, b) => b.v - a.v)[0]
+    return r && r.v > 0 ? r : null
+  }
+  const gKm = d.ski.reduce((a, s) => a + Number(s.km), 0)
+  const gVert = d.ski.reduce((a, s) => a + s.vertical_m, 0)
+  const gRuns = d.ski.reduce((a, s) => a + s.runs, 0)
+  const topKm = topBy((id) => d.ski.filter((s) => s.participant_id === id).reduce((a, s) => a + Number(s.km), 0))
+  const leader = standings.find((x) => x.rank === 1 && x.points > 0)
+  const topQuote = d.quotes.map((x) => ({ x, n: d.qlikes.filter((l) => l.quote_id === x.id).length })).sort((a, b) => b.n - a.n)[0]
+  const topPhoto = topBy((id) => d.photos.filter((p) => p.participant_id === id).length)
+  const topDrinks = topBy((id) => d.drinks.filter((x) => x.participant_id === id).length)
+  const gFines = d.fines.reduce((a, f) => a + f.amount_cents, 0)
+  const topFines = topBy((id) => d.fines.filter((f) => f.participant_id === id).reduce((a, f) => a + f.amount_cents, 0))
+  const topDuel = topBy((id) => d.duels.filter((x) => x.winner_id === id).length)
+  const firstBingo = d.bwins.find((w) => w.kind === 'rij')
+  const firstCard = d.bwins.find((w) => w.kind === 'kaart')
+  const topDumb = topBy((id) => d.dumb.filter((x) => x.participant_id === id).length)
+  const topChallenges = topBy((id) => d.subs.filter((x) => x.participant_id === id).length)
+  const groupStats: Stat[] = [
+    ...(leader ? [{ emoji: '🏆', title: 'Winnaar Winter Games', big: leader.participant.name, sub: `${leader.points} punten`, color: 'from-orange-500 to-gold' }] : []),
+    { emoji: '⛷️', title: 'Samen op de latten', big: `${num(gKm, 0)} km`, sub: `${num(gVert)} hoogtemeters · ${gRuns} afdalingen`, color: 'from-ice-400 to-blue-600' },
+    ...(topKm ? [{ emoji: '🚀', title: 'Kilometerkoning', big: topKm.p.name, sub: `${num(topKm.v, 0)} km`, color: 'from-blue-600 to-indigo-700' }] : []),
+    ...(topQuote && topQuote.n > 0 ? [{ emoji: '💬', title: 'Uitspraak van de week', big: `“${topQuote.x.quote}”`, sub: `${nameOf(topQuote.x.speaker_id)} · ❤ ${topQuote.n}`, color: 'from-indigo-600 to-purple-700' }] : []),
+    ...(d.photos.length ? [{ emoji: '📸', title: "Foto's", big: `${d.photos.length}`, sub: topPhoto ? `Meeste foto's: ${topPhoto.p.name} (${topPhoto.v})` : undefined, color: 'from-pink-500 to-orange-500' }] : []),
+    ...(d.drinks.length ? [{ emoji: '🍻', title: 'Drankjes', big: `${d.drinks.length}`, sub: topDrinks ? `Drankkoning(in): ${topDrinks.p.name} (${topDrinks.v})` : undefined, color: 'from-amber-500 to-orange-700' }] : []),
+    ...(d.duels.length ? [{ emoji: '⚔️', title: 'Duels', big: `${d.duels.length}`, sub: topDuel ? `Duelkampioen: ${topDuel.p.name} (${topDuel.v} gewonnen)` : undefined, color: 'from-red-500 to-orange-600' }] : []),
+    ...(firstBingo ? [{ emoji: '🎱', title: 'Eerste bingo', big: nameOf(firstBingo.participant_id), sub: firstCard ? `Eerste volle kaart: ${nameOf(firstCard.participant_id)}` : undefined, color: 'from-emerald-500 to-teal-700' }] : []),
+    ...(topChallenges ? [{ emoji: '🎯', title: 'Opdrachtenkoning(in)', big: topChallenges.p.name, sub: `${topChallenges.v} opdrachten gehaald`, color: 'from-teal-500 to-ice-400' }] : []),
+    ...(gFines ? [{ emoji: '💸', title: 'Boetepot', big: euro(gFines), sub: topFines ? `Grootste bijdrage: ${topFines.p.name}` : undefined, color: 'from-slate-500 to-slate-700' }] : []),
+    ...(topDumb ? [{ emoji: '🤦', title: 'Vaakst op de domme-dingenlijst', big: topDumb.p.name, sub: `${topDumb.v}×`, color: 'from-rose-500 to-red-700' }] : []),
+  ]
+  const shown = isGroup ? groupStats : stats
+  const title = isGroup ? 'De week van de groep' : who === meId ? 'Jouw week' : `De week van ${person!.name}`
+
   async function share() {
     try {
-      const blob = await renderCard(person!.name, stats)
-      const file = new File([blob], `winter-games-${person!.name.toLowerCase()}.png`, { type: 'image/png' })
+      const label = isGroup ? 'De groep' : person!.name
+      const blob = await renderCard(label, shown, isGroup ? 'Onze week in cijfers' : undefined)
+      const file = new File([blob], `winter-games-${label.toLowerCase().replace(/\s+/g, '-')}.png`, { type: 'image/png' })
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Mijn Winter Games 2027' })
       else {
         const a = document.createElement('a')
@@ -128,19 +168,20 @@ export default function Wrapped() {
 
   return (
     <div>
-      <PageHeader title={who === meId ? 'Jouw week' : `De week van ${person.name}`} subtitle="Winter Games Wrapped" icon={<Sparkles className="text-ice-300" />} right={<button className="btn-primary btn-sm" onClick={share}><Share2 size={16} /> Delen</button>} />
+      <PageHeader title={title} subtitle="Winter Games Wrapped" icon={<Sparkles className="text-ice-300" />} right={<button className="btn-primary btn-sm" onClick={share}><Share2 size={16} /> Delen</button>} />
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1">
+        <button onClick={() => setWho('groep')} className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-xl ${isGroup ? 'bg-orange-500' : 'bg-white/10'}`} aria-label="De hele groep">👥</button>
         {active.map((p) => (
           <button key={p.id} onClick={() => setWho(p.id)} className={`shrink-0 rounded-full p-0.5 ${who === p.id ? 'bg-orange-500' : ''}`} aria-label={p.name}><Avatar p={p} size={40} /></button>
         ))}
       </div>
       <div className="mb-4 flex flex-col items-center text-center">
-        <Avatar p={person} size={96} ring="gold" />
-        <p className="h-display mt-2 text-3xl">{person.name}</p>
+        {isGroup ? <div className="grid h-24 w-24 place-items-center rounded-full bg-white/10 text-5xl">👥</div> : <Avatar p={person} size={96} ring="gold" />}
+        <p className="h-display mt-2 text-3xl">{isGroup ? `Alle ${active.length} deelnemers` : person!.name}</p>
         <p className="text-sm text-white/60">Mayrhofen Winter Games 2027</p>
       </div>
       <div className="grid gap-3">
-        {stats.map((s, i) => (
+        {shown.map((s, i) => (
           <div key={s.title} className={`animate-pop rounded-3xl bg-gradient-to-br ${s.color} p-5 shadow-lg`} style={{ animationDelay: `${i * 80}ms` }}>
             <p className="text-sm font-semibold text-white/85">{s.emoji} {s.title}</p>
             <p className={`h-display mt-1 leading-tight ${s.big.length > 30 ? 'text-xl' : 'text-4xl'}`}>{s.big}</p>
@@ -154,7 +195,7 @@ export default function Wrapped() {
 }
 
 /** Tekent een deelbare afbeelding (1080x1920) met de belangrijkste cijfers. */
-async function renderCard(name: string, stats: Stat[]): Promise<Blob> {
+async function renderCard(name: string, stats: Stat[], subtitle = 'Mijn week in cijfers'): Promise<Blob> {
   const W = 1080, H = 1920
   const c = document.createElement('canvas')
   c.width = W
@@ -174,7 +215,7 @@ async function renderCard(name: string, stats: Stat[]): Promise<Blob> {
   g.fillText(name, W / 2, 290)
   g.fillStyle = '#ff7a1a'
   g.font = '700 44px system-ui, sans-serif'
-  g.fillText('Mijn week in cijfers', W / 2, 360)
+  g.fillText(subtitle, W / 2, 360)
   g.textAlign = 'left'
   let y = 450
   for (const s of stats.slice(0, 8)) {
