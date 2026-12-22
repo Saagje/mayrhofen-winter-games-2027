@@ -16,6 +16,7 @@ import { PushToggle } from '../components/PushToggle'
 
 
 const HIDDEN_EXTRAS = true
+const SHOW_MORNING = false
 
 export default function Dashboard() {
   const { me, meId, participants, byId, ledger, settings, today, dayNumber, days } = useApp()
@@ -58,7 +59,8 @@ export default function Dashboard() {
   const skiToday = data.data?.ski.find((s) => s.day === today)
   const skiTotal = (data.data?.ski ?? []).reduce((a, s) => ({ km: a.km + Number(s.km), vertical: a.vertical + s.vertical_m, runs: a.runs + s.runs, min: a.min + s.ski_minutes }), { km: 0, vertical: 0, runs: 0, min: 0 })
   const now = useNow(60_000)
-  const morning = !!settings && morningOpen(today, settings.trip_start, settings.trip_end, settings.morning_deadline ?? '12:00', now)
+  // Ochtendvragen zijn verborgen (keuze Faissal, 22 dec); op true zetten om terug te halen.
+  const morning = SHOW_MORNING && !!settings && morningOpen(today, settings.trip_start, settings.trip_end, settings.morning_deadline ?? '12:00', now)
   const before = settings && today < settings.trip_start
   const after = settings && today > settings.trip_end
 
@@ -191,7 +193,6 @@ export default function Dashboard() {
             { to: '/duels', icon: Swords, label: 'Duels' },
             { to: '/rad', icon: Disc3, label: 'Rad' },
             { to: '/drankjes', icon: Beer, label: 'Drankjes' },
-            { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen' },
             { to: '/uitspraken', icon: MessageSquareQuote, label: 'Quote van de Piste' },
             { to: '/domme-dingen', icon: Frown, label: 'Domme dingen' },
             { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellen' },

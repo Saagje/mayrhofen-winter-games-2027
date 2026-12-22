@@ -31,7 +31,6 @@ export default function Admin() {
         options={[
           { value: 'rondes', label: 'Stemrondes' },
           { value: 'spellen', label: 'Spellen & meldingen' },
-          { value: 'ochtend', label: 'Ochtendvragen' },
           { value: 'deelnemers', label: 'Deelnemers' },
           { value: 'voorspellingen', label: 'Voorspellingen' },
           { value: 'punten', label: 'Punten & awards' },

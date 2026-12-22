@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Info as InfoIcon, MountainSnow as Snow, Map as MapIcon, Medal, Disc3, Grid3x3, Swords, Beer, Sparkles, Sunrise, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
+import { Info as InfoIcon, MountainSnow as Snow, Map as MapIcon, Medal, Disc3, Grid3x3, Swords, Beer, Sparkles, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { Avatar, PageHeader, toast } from '../components/ui'
 import { PushToggle } from '../components/PushToggle'
@@ -15,7 +15,6 @@ export default function More() {
     { to: '/prestaties', icon: Medal, label: 'Prestaties', sub: 'Verdien badges' },
     { to: '/duels', icon: Swords, label: 'Duels', sub: 'Daag iemand uit' },
     { to: '/drankjes', icon: Beer, label: 'Drankjesteller', sub: 'Wie wordt de drankkoning?' },
-    { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen', sub: 'Elke ochtend: wie deed wat gisteravond?' },
     { to: '/uitspraken', icon: MessageSquareQuote, label: 'Quote van de Piste', sub: 'Het gouden boekje met uitspraken' },
     { to: '/domme-dingen', icon: Frown, label: 'Domme dingen', sub: settings?.dumb_voting === 'open' ? 'Stemming is open!' : 'De lijst der schande' },
     { to: '/ski', icon: MountainSnow, label: 'Skistatistieken', sub: 'Invoeren en dag-/weekklassementen' },
