@@ -57,7 +57,6 @@ export type Bonus = { id: string; participant_id: string; points: number; reason
 export type Award = { id: string; participant_id: string; title: string; emoji: string; description: string | null; points: number; day: string }
 
 export type Photo = { id: string; participant_id: string; path: string; thumb_path: string; width: number | null; height: number | null; caption: string | null; day: string; created_at: string; album?: 'heenweg' | null }
-}
 export type PhotoLike = { photo_id: string; participant_id: string }
 export type PhotoComment = { id: string; photo_id: string; participant_id: string; body: string; created_at: string }
 export type PhotoOfDay = { day: string; photo_id: string }
