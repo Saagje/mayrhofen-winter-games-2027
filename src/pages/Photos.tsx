@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Camera, Heart, MessageCircle, Download, Trash2, Star, ImagePlus, Send } from 'lucide-react'
+import { addDays, tripDays } from '../lib/time'
 import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
 import { useSignedUrls } from '../hooks/useSignedUrls'
@@ -11,8 +12,12 @@ import { Avatar, Empty, Modal, PageHeader, Spinner, Tabs, toast, useConfirm } fr
 import { formatDay, timeAgo } from '../lib/time'
 import { signedUrls } from '../lib/signedUrls'
 
+const shortDate = (d: string) => new Date(d + 'T12:00:00').toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }).replace('.', '')
+
 export default function Photos() {
-  const { meId, today, days } = useApp()
+  const { meId, today, settings } = useApp()
+  // Fototabs per datum: van de dag vóór de start (vertrek) t/m de laatste dag.
+  const days = settings ? tripDays(addDays(settings.trip_start, -1), settings.trip_end) : []
   const [params, setParams] = useSearchParams()
   const [filter, setFilter] = useState<string>('alle')
   const [uploading, setUploading] = useState<{ done: number; total: number } | null>(null)
@@ -80,7 +85,7 @@ export default function Photos() {
       <Tabs
         value={filter}
         onChange={setFilter}
-        options={[{ value: 'alle', label: 'Alle' }, { value: 'heenweg', label: '🚗 Heenweg' }, ...days.map((d, i) => ({ value: d, label: `Dag ${i + 1}` })), ...(hasOther ? [{ value: 'overig', label: 'Overig' }] : [])]}
+        options={[{ value: 'alle', label: 'Alle' }, { value: 'heenweg', label: '🚗 Heenweg' }, ...days.map((d) => ({ value: d, label: shortDate(d) })), ...(hasOther ? [{ value: 'overig', label: 'Overig' }] : [])]}
       />
       {isDay && <p className="-mt-2 mb-3 px-1 text-sm text-white/60">{formatDay(filter)}</p>}
       {filter === 'heenweg' && <p className="-mt-2 mb-3 px-1 text-sm text-white/60">Foto's van onderweg naar Mayrhofen. Wat je hier plaatst, komt in dit album.</p>}
