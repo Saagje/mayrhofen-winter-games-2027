@@ -13,9 +13,17 @@ import { formatDay } from '../../lib/time'
 const SHOW_HIDDEN_EXTRAS = false
 
 export function GamesAdmin() {
-  const { days, settings } = useApp()
+  const { days, settings, today } = useApp()
   const [duelLimit, setDuelLimit] = useState<number | null>(null)
   const limitValue = duelLimit ?? settings?.duel_daily_limit ?? 2
+  async function makeDailyDuels() {
+    try {
+      const r = await rpc<{ made: number }>('admin_make_daily_duels', { p_day: today })
+      toast(`${r.made} duels geloot ⚔️`)
+    } catch (e) {
+      toast(errMsg(e), 'err')
+    }
+  }
   async function saveDuelLimit(n: number) {
     setDuelLimit(n)
     const r = await supabase.from('settings').update({ duel_daily_limit: n }).eq('id', 1)
@@ -110,7 +118,9 @@ export function GamesAdmin() {
 
       <Section title="Duels">
         <div className="card p-4 text-sm">
-          <p className="mb-2">Hoe vaak mag iemand per dag uitgedaagd worden? Geweigerde en geannuleerde duels tellen niet mee.</p>
+          <p className="mb-2">Elke ochtend om 08:00 loot de app automatisch de duels van de dag. Wil je ze nu al loten (bijvoorbeeld op de eerste dag)?</p>
+          <button className="btn-ghost btn-sm mb-4 w-full" onClick={makeDailyDuels}>⚔️ Duels van vandaag nu loten</button>
+          <p className="mb-2">Hoe vaak mag iemand per dag uitgedaagd worden? Geweigerde, geannuleerde en dagduels tellen niet mee.</p>
           <div className="flex gap-2">
             {[1, 2, 3, 5, 0].map((n) => (
               <button key={n} onClick={() => saveDuelLimit(n)} className={`btn btn-sm flex-1 ${limitValue === n ? 'bg-orange-500' : 'bg-white/10'}`}>{n === 0 ? 'Onbeperkt' : `${n}×`}</button>

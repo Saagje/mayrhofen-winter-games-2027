@@ -30,7 +30,7 @@ export default function Dashboard() {
         q(supabase.from('activity').select('*').order('created_at', { ascending: false }).limit(12)),
         q(supabase.from('vote_categories').select('*')),
         q(supabase.from('daily_challenges').select('*').eq('day', today)),
-        q(supabase.from('duels').select('*').eq('status', 'voorgesteld').eq('opponent_id', meId!)),
+        q(supabase.from('duels').select('*').or(`and(status.eq.voorgesteld,opponent_id.eq.${meId}),and(status.eq.geaccepteerd,daily_day.eq.${today},or(challenger_id.eq.${meId},opponent_id.eq.${meId}))`)),
         q(supabase.from('duo_pairs').select('*').eq('day', today)),
       ])
       const lastPublished = (rounds as VoteRound[]).filter((r) => r.status === 'gepubliceerd').sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))[0]
@@ -119,7 +119,10 @@ export default function Dashboard() {
       {data.data?.duels.map((d) => (
         <Link key={d.id} to="/duels" className="mb-3 flex items-center gap-3 rounded-3xl bg-gradient-to-r from-red-500 to-orange-500 p-4 shadow-lg">
           <Swords size={26} />
-          <div className="flex-1"><p className="font-bold">{byId.get(d.challenger_id)?.name} daagt je uit!</p><p className="text-sm text-white/85">{d.title} · {d.stake} pt</p></div>
+          <div className="flex-1">
+            <p className="font-bold">{d.daily_day ? `Jouw duel van vandaag: tegen ${byId.get(d.challenger_id === meId ? d.opponent_id : d.challenger_id)?.name}` : `${byId.get(d.challenger_id)?.name} daagt je uit!`}</p>
+            <p className="text-sm text-white/85">{d.title} · {d.stake} pt</p>
+          </div>
           <ChevronRight />
         </Link>
       ))}

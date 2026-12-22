@@ -320,6 +320,12 @@ const dc = (await u2.c.rpc('close_duel', { p_duel: du.id })).data
 ok(dc?.winner === u4.id, 'Duel afgerond: meeste stemmen wint')
 const dl = (await u2.c.from('points_ledger').select('*').eq('source', 'duels')).data
 ok(dl.some((r) => r.participant_id === u4.id && r.points === 5) && dl.some((r) => r.participant_id === u2.id && r.points === -5), 'Winnaar +5, verliezer -5 (vaste inzet)')
+ok(sql(`select count(*) from public.wheel_spins where target_id = '${u2.id}'`) === '1', 'Verliezer draait automatisch aan het rad')
+const dd = await admin.c.rpc('admin_make_daily_duels', { p_day: todayV })
+const nAct = Number(sql(`select count(*) from public.participants where active`))
+ok(dd.data?.ok === true && dd.data.made === Math.floor(nAct / 2), `Dagduels geloot (${dd.data?.made})`)
+ok((await admin.c.rpc('admin_make_daily_duels', { p_day: todayV })).data?.ok === false, 'Dagduels niet dubbel')
+ok((await u2.c.rpc('admin_make_daily_duels', { p_day: todayV })).data?.ok === false, 'Alleen beheerder loot dagduels')
 
 // 18. Drankjes en boetes
 ok(!(await u2.c.from('drinks').insert({ participant_id: u2.id, kind: 'bier' })).error, 'Drankje tellen')

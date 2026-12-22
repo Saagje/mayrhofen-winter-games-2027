@@ -53,7 +53,7 @@ export default function Duels() {
     <div>
       {confirm.node}
       <PageHeader title="Duels" subtitle="Daag iemand uit" icon={<Swords className="text-ice-300" />} right={<button className="btn-primary btn-sm" onClick={() => setOpen(true)}><Plus size={18} /> Uitdagen</button>} />
-      <p className="mb-3 px-1 text-sm text-white/60">Daag iemand uit: het rad loot wat jullie gaan doen. Wie verliest, tikt op “Ik heb verloren” en het duel is meteen klaar. Zijn jullie het niet eens? Dan stemt de rest van de groep. De winnaar pakt 5 punten af van de verliezer.</p>
+      <p className="mb-3 px-1 text-sm text-white/60">Elke ochtend loot de app voor iedereen een duel van de dag. Je kunt ook zelf iemand uitdagen; de app loot dan wat jullie gaan doen. De verliezer tikt op “Ik heb verloren” (of de groep stemt bij onenigheid), de winnaar pakt 5 punten af en de verliezer draait automatisch één keer aan het challengerad 🎡.</p>
       {top.length > 0 && (
         <div className="card mb-3 flex gap-3 overflow-x-auto p-3">
           {top.map(([pid, r]) => (
@@ -80,6 +80,7 @@ export default function Duels() {
                   <span>{statusText[d.status]}</span>
                   <span>{d.stake} pt · {timeAgo(d.created_at)}</span>
                 </div>
+                {d.daily_day && <p className="mb-1 text-xs font-bold uppercase tracking-wider text-orange-300">⚔️ Duel van de dag</p>}
                 <p className="mb-3 text-lg font-bold">{d.title}</p>
                 <div className="flex items-center gap-2">
                   {[{ p: a, id: d.challenger_id, v: va }, { p: b, id: d.opponent_id, v: vb }].map(({ p, id, v }, i) => (
@@ -107,7 +108,7 @@ export default function Duels() {
                     </>
                   )}
                   {d.status === 'geaccepteerd' && iAmIn && (
-                    <button className="btn-ghost btn-sm flex-1" onClick={async () => (await confirm.ask(`Geef je toe dat je verloren hebt? ${byId.get(meId === d.challenger_id ? d.opponent_id : d.challenger_id)?.name ?? 'De ander'} krijgt dan meteen ${d.stake} punten en jij verliest er ${d.stake}.`)) && call('concede_duel', { p_duel: d.id }, 'Sportief! Duel afgerond 🏳️')}>Ik heb verloren 🏳️</button>
+                    <button className="btn-ghost btn-sm flex-1" onClick={async () => (await confirm.ask(`Geef je toe dat je verloren hebt? ${byId.get(meId === d.challenger_id ? d.opponent_id : d.challenger_id)?.name ?? 'De ander'} krijgt dan meteen ${d.stake} punten, jij verliest er ${d.stake} en je draait automatisch aan het rad.`)) && call('concede_duel', { p_duel: d.id }, 'Sportief! Duel afgerond 🏳️')}>Ik heb verloren 🏳️</button>
                   )}
                   {d.status === 'geaccepteerd' && (iAmIn || me?.is_admin) && (
                     <button className="btn-primary btn-sm flex-1" onClick={async () => (await confirm.ask(`Duel afronden? De stand is ${va}–${vb}.`)) && call('close_duel', { p_duel: d.id }, 'Duel afgerond')}>Afronden ({va}–{vb})</button>
