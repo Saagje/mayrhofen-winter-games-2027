@@ -8,6 +8,10 @@ import { Section, toast, useConfirm } from '../../components/ui'
 import { euro, parseEuro } from '../../lib/format'
 import { formatDay } from '../../lib/time'
 
+
+// Dagopdrachten, duo-opdrachten en de boetepot zijn verborgen (keuze Faissal, 22 dec). Op true zetten om terug te halen.
+const SHOW_HIDDEN_EXTRAS = false
+
 export function GamesAdmin() {
   const { days, settings } = useApp()
   const [duelLimit, setDuelLimit] = useState<number | null>(null)
@@ -99,7 +103,7 @@ export function GamesAdmin() {
       <Section title="Pushmeldingen">
         <div className="card flex items-center gap-3 p-4 text-sm">
           <Bell className="text-ice-300" />
-          <p className="flex-1">{subs === null ? '…' : `${subs} deelnemer${subs === 1 ? '' : 's'} ontvangt meldingen.`} Meldingen gaan uit bij stemrondes, uitslagen, mededelingen, de ochtendvragen (08:00), de dagopdracht, duels, boetes, bingo's en domme dingen.</p>
+          <p className="flex-1">{subs === null ? '…' : `${subs} deelnemer${subs === 1 ? '' : 's'} ontvangt meldingen.`} Meldingen gaan uit bij stemrondes, uitslagen, mededelingen, de ochtendvragen (08:00), duels, bingo's en domme dingen.</p>
           <button className="btn-ghost btn-sm" onClick={testPush}>Test</button>
         </div>
       </Section>
@@ -115,6 +119,7 @@ export function GamesAdmin() {
         </div>
       </Section>
 
+      {SHOW_HIDDEN_EXTRAS && (
       <Section title="Dagopdrachten">
         <div className="card divide-y divide-white/5">
           {ch.map((c) => (
@@ -148,6 +153,7 @@ export function GamesAdmin() {
         </form>
         <p className="mt-2 px-1 text-xs text-white/40">Een opdracht wordt pas op zijn dag zichtbaar voor de groep (om 08:00 komt er ook een melding). Inzendingen keur je goed op de pagina Dagopdrachten.</p>
       </Section>
+      )}
 
       <Section title={`Bingovakjes (${activeItems} actief, minimaal 16)`}>
         <div className="card divide-y divide-white/5">
@@ -173,11 +179,14 @@ export function GamesAdmin() {
         {simpleList('wheel_items', wheel, wText, setWText, 'Nieuwe opdracht voor het rad', 120)}
       </Section>
 
+      {SHOW_HIDDEN_EXTRAS && (
       <Section title={`Duo-opdrachten (${duo.filter((w) => w.active).length} actief)`}>
         {simpleList('duo_tasks', duo, dText, setDText, 'Nieuwe duo-opdracht', 200)}
         <p className="mt-2 px-1 text-xs text-white/40">Elke ochtend om 08:00 worden er tijdens de vakantie automatisch duo's gemaakt met een willekeurige opdracht uit deze lijst. Indelen en beoordelen doe je op de pagina Duo-opdrachten.</p>
       </Section>
+      )}
 
+      {SHOW_HIDDEN_EXTRAS && (
       <Section title="Boetesoorten">
         <div className="card divide-y divide-white/5">
           {ft.map((f) => (
@@ -206,6 +215,7 @@ export function GamesAdmin() {
           <button className="btn-primary">+</button>
         </form>
       </Section>
+      )}
     </div>
   )
 }

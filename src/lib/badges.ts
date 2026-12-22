@@ -22,11 +22,8 @@ export function badgeList(d: BadgeData): Badge[] {
     { id: 'photogenic', emoji: '🌟', name: 'Fotogeniek', desc: 'Een foto met 5 likes', goal: 5, value: (p) => Math.max(0, ...d.photos.filter((x) => x.participant_id === p).map((x) => d.plikes.filter((l) => l.photo_id === x.id).length)) },
     { id: 'quotes3', emoji: '💬', name: 'Quotemachine', desc: '3 uitspraken van jou in het boekje', goal: 3, value: (p) => d.quotes.filter((q) => q.speaker_id === p).length },
     { id: 'drinks25', emoji: '🍺', name: 'Dorstig', desc: '25 drankjes geteld', goal: 25, value: (p) => d.drinks.filter((x) => x.participant_id === p).length },
-    { id: 'fineking', emoji: '💸', name: 'Boetekoning', desc: 'Hoogste boetebedrag van de groep', goal: 1, unique: true, value: (p) => { const m = Math.max(0, ...d.fines.map((f) => fineTotal(f.participant_id))); return m > 0 && fineTotal(p) === m ? 1 : 0 } },
     { id: 'duels3', emoji: '⚔️', name: 'Duelleur', desc: '3 duels gewonnen', goal: 3, value: (p) => d.duels.filter((x) => x.winner_id === p).length },
     { id: 'bingo', emoji: '🎱', name: 'Bingo!', desc: 'Een volle rij op je bingokaart', goal: 1, value: (p) => (d.bwins.some((w) => w.participant_id === p) ? 1 : 0) },
-    { id: 'tasks5', emoji: '🎯', name: 'Opdrachtjager', desc: '5 dagopdrachten gehaald', goal: 5, value: (p) => d.subs.filter((s) => s.participant_id === p && s.status === 'goedgekeurd').length },
-    { id: 'duo3', emoji: '👯', name: 'Teamplayer', desc: '3 duo-opdrachten gehaald', goal: 3, value: (p) => d.duos.filter((x) => x.status === 'goedgekeurd' && [x.a_id, x.b_id, x.c_id].includes(p)).length },
     { id: 'wheel5', emoji: '🎡', name: 'Waaghals', desc: '5 keer aan het rad gedraaid', goal: 5, value: (p) => d.spins.filter((s) => s.spinner_id === p).length },
     { id: 'dumb3', emoji: '🤦', name: 'Brokkenpiloot', desc: '3 keer op de domme-dingenlijst', goal: 3, value: (p) => d.dumb.filter((x) => x.participant_id === p).length },
   ]

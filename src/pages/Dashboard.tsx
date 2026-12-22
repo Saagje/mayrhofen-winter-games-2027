@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Map as MapIcon, Info as InfoIcon, Medal, Users, Disc3, Grid3x3, Target, Swords, Beer, PiggyBank, Frown, Sunrise, MessageSquareQuote, Vote, MountainSnow, Camera, Wallet, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
+import { Map as MapIcon, Info as InfoIcon, Medal, Users, Disc3, Grid3x3, Target, Swords, Beer, Frown, Sunrise, MessageSquareQuote, Vote, MountainSnow, Camera, Wallet, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { useLive, useNow } from '../hooks/useLive'
 import { supabase, q } from '../lib/supabase'
@@ -13,6 +13,9 @@ import { useSignedUrls } from '../hooks/useSignedUrls'
 import { morningOpen } from './Morning'
 import { Weather } from '../components/Weather'
 import { PushToggle } from '../components/PushToggle'
+
+
+const HIDDEN_EXTRAS = true
 
 export default function Dashboard() {
   const { me, meId, participants, byId, ledger, settings, today, dayNumber, days } = useApp()
@@ -120,14 +123,15 @@ export default function Dashboard() {
           <ChevronRight />
         </Link>
       ))}
-      {data.data?.challenges.map((c) => (
+      {/* Dagopdrachten en duo-opdrachten zijn verborgen (keuze Faissal, 22 dec) */}
+      {HIDDEN_EXTRAS || data.data?.challenges.map((c) => (
         <Link key={c.id} to="/opdrachten" className="mb-3 flex items-center gap-3 rounded-3xl border border-orange-500/50 bg-orange-500/15 p-4">
           <Target size={26} className="text-orange-400" />
           <div className="flex-1"><p className="text-xs font-bold uppercase tracking-wider text-orange-300">Opdracht van de dag · {c.points} pt</p><p className="font-bold">{c.title}</p></div>
           <ChevronRight />
         </Link>
       ))}
-      {data.data?.myDuo && data.data.myDuo.status !== 'goedgekeurd' && (
+      {!HIDDEN_EXTRAS && data.data?.myDuo && data.data.myDuo.status !== 'goedgekeurd' && (
         <Link to="/duos" className="mb-3 flex items-center gap-3 rounded-3xl border border-ice-400/40 bg-ice-400/10 p-4">
           <Users size={26} className="text-ice-300" />
           <div className="flex-1">
@@ -180,13 +184,10 @@ export default function Dashboard() {
             { to: '/kaart', icon: MapIcon, label: 'Kaart' },
             { to: '/ski', icon: MountainSnow, label: 'Ski invoeren' },
             { to: '/fotos', icon: Camera, label: "Foto's" },
-            { to: '/opdrachten', icon: Target, label: 'Opdrachten' },
             { to: '/bingo', icon: Grid3x3, label: 'Bingo' },
-            { to: '/duos', icon: Users, label: "Duo's" },
             { to: '/duels', icon: Swords, label: 'Duels' },
             { to: '/rad', icon: Disc3, label: 'Rad' },
             { to: '/drankjes', icon: Beer, label: 'Drankjes' },
-            { to: '/boetepot', icon: PiggyBank, label: 'Boetepot' },
             { to: '/ochtend', icon: Sunrise, label: 'Ochtendvragen' },
             { to: '/uitspraken', icon: MessageSquareQuote, label: 'Uitspraken' },
             { to: '/domme-dingen', icon: Frown, label: 'Domme dingen' },
