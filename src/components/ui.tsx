@@ -97,13 +97,13 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return createPortal(
     <div className="fixed inset-0 z-[2000] flex items-end justify-center bg-navy-950/80 backdrop-blur-sm sm:items-center" onClick={onClose}>
       <div
-        className={`animate-fade safe-bottom max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-navy-800 p-5 shadow-2xl sm:rounded-3xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
+        className={`animate-fade safe-bottom max-h-[calc(100dvh-env(safe-area-inset-top)-2.5rem)] w-full overflow-y-auto rounded-t-3xl border border-white/10 bg-navy-800 px-5 pb-5 shadow-2xl sm:rounded-3xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="sticky top-0 z-10 -mx-5 mb-3 flex items-center justify-between gap-3 bg-navy-800/95 px-5 pb-3 pt-5 backdrop-blur">
           <h3 className="h-display text-xl">{title}</h3>
-          <button onClick={onClose} className="rounded-full bg-white/10 p-2" aria-label="Sluiten">
-            <X size={18} />
+          <button onClick={onClose} className="shrink-0 rounded-full bg-white/15 p-2.5 active:scale-90" aria-label="Sluiten">
+            <X size={22} />
           </button>
         </div>
         {children}
