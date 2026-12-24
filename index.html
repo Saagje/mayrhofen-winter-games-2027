@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="nl">
   <head>
+    <script>
+      // Oud (gecachet) paginabestand dat naar verdwenen bestanden verwijst? Eén keer vers ophalen.
+      window.addEventListener('error', function (e) {
+        var t = e.target
+        if (!t || !(t.tagName === 'SCRIPT' || t.tagName === 'LINK')) return
+        var u = t.src || t.href || ''
+        if (u.indexOf('/assets/') < 0) return
+        var k = 'mwg-asset-reload', last = Number(sessionStorage.getItem(k) || 0)
+        if (Date.now() - last < 30000) return
+        sessionStorage.setItem(k, String(Date.now()))
+        location.replace(location.pathname + '?v=' + Date.now())
+      }, true)
+    </script>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -28,7 +41,7 @@
     <title>Mayrhofen Winter Games 2027</title>
   </head>
   <body>
-    <div id="root"><div id="boot"><div><div style="font-size:48px">🏔️</div><p>Winter Games laden…</p><button onclick="location.reload()">Lukt het niet? Tik om opnieuw te laden</button></div></div></div>
+    <div id="root"><div id="boot"><div><div style="font-size:48px">🏔️</div><p>Winter Games laden…</p><button onclick="location.replace('/?v=' + Date.now())">Lukt het niet? Tik om opnieuw te laden</button></div></div></div>
     <script>setTimeout(function () { var b = document.getElementById('boot'); if (b) b.className = 'slow' }, 6000)</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

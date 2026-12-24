@@ -11,6 +11,7 @@ export function SettingsAdmin() {
   const [msg, setMsg] = useState('')
   const [start, setStart] = useState(settings?.trip_start ?? '')
   const [end, setEnd] = useState(settings?.trip_end ?? '')
+  const [ret, setRet] = useState(settings?.return_at ? new Date(settings.return_at).toLocaleString('sv-SE', { timeZone: 'Europe/Vienna' }).slice(0, 16).replace(' ', 'T') : '2027-01-16T08:00')
   const [wipeText, setWipeText] = useState('')
 
   async function toggleFinale() {
@@ -43,7 +44,7 @@ export function SettingsAdmin() {
   async function saveDates(e: React.FormEvent) {
     e.preventDefault()
     if (!start || !end || end < start) return toast('Controleer de data', 'err')
-    const r = await supabase.from('settings').update({ trip_start: start, trip_end: end, updated_at: new Date().toISOString() }).eq('id', 1)
+    const r = await supabase.from('settings').update({ trip_start: start, trip_end: end, ...(ret ? { return_at: `${ret}:00+01:00` } : {}), updated_at: new Date().toISOString() }).eq('id', 1)
     if (r.error) toast(errMsg(r.error), 'err')
     else toast('Data opgeslagen')
   }
@@ -98,6 +99,7 @@ export function SettingsAdmin() {
         <form onSubmit={saveDates} className="card grid grid-cols-2 gap-3 p-4">
           <label className="block"><span className="label">Eerste dag</span><input type="date" className="input" value={start} onChange={(e) => setStart(e.target.value)} /></label>
           <label className="block"><span className="label">Laatste dag</span><input type="date" className="input" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+          <label className="col-span-2 block"><span className="label">Vertrek naar huis (voor het aftellen, tijd in Oostenrijk)</span><input type="datetime-local" className="input" value={ret} onChange={(e) => setRet(e.target.value)} /></label>
           <button className="btn-ghost col-span-2">Opslaan</button>
         </form>
       </Section>

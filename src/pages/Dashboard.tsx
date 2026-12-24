@@ -97,6 +97,12 @@ export default function Dashboard() {
                 <span key={d} className={`h-2 flex-1 rounded-full ${i + 1 < (dayNumber ?? 0) ? 'bg-ice-400' : i + 1 === dayNumber ? 'bg-orange-500' : 'bg-white/15'}`} />
               ))}
             </div>
+            {settings?.return_at && new Date(settings.return_at).getTime() > Date.now() && (
+              <div className="mt-4">
+                <p className="mb-2 text-sm font-semibold text-ice-200">🚗 Vertrek naar huis over</p>
+                <Countdown at={settings.return_at} />
+              </div>
+            )}
           </>
         )}
       </div>

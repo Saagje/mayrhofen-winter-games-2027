@@ -25,6 +25,7 @@ export type Settings = {
   vote_auto: boolean
   vote_open_time: string
   vote_close_time: string
+  return_at?: string
 }
 
 export type SkiStat = {

@@ -1,9 +1,10 @@
 import { useNow } from '../hooks/useLive'
 import { viennaMidnight } from '../lib/time'
 
-export function Countdown({ start, big = false }: { start: string; big?: boolean }) {
+export function Countdown({ start, at, big = false }: { start?: string; at?: string; big?: boolean }) {
   const now = useNow(1000)
-  const diff = Math.max(0, viennaMidnight(start).getTime() - now)
+  const target = at ? new Date(at).getTime() : start ? viennaMidnight(start).getTime() : now
+  const diff = Math.max(0, target - now)
   const d = Math.floor(diff / 86400000)
   const h = Math.floor((diff / 3600000) % 24)
   const m = Math.floor((diff / 60000) % 60)
