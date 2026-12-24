@@ -1,3 +1,4 @@
+import { logError } from '../lib/telemetry'
 import { Component, type ReactNode } from 'react'
 
 const RELOAD_KEY = 'mwg-chunk-reload'
@@ -33,6 +34,7 @@ export class PageBoundary extends Component<Props, State> {
   componentDidCatch(error: unknown) {
     console.error(error)
     if (isChunkError(error)) reloadOnceForNewVersion()
+    else logError(`Pagina vastgelopen: ${(error as Error)?.message ?? String(error)}`, (error as Error)?.stack)
   }
 
   render() {

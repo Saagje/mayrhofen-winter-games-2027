@@ -418,6 +418,31 @@ ok(dlg.length === [myPair.a_id, myPair.b_id, myPair.c_id].filter(Boolean).length
 ok((await admin.c.rpc('admin_make_duos', { p_day: todayV, p_replace: true })).data?.ok === false, 'Opnieuw indelen geblokkeerd na inleveren')
 ok(!(await u2.c.from('ski_stats').upsert({ participant_id: u2.id, day: todayV, km: 10, runs: 3, vertical_m: 900, lifts: 3, ski_minutes: 60, source: 'gpx' }, { onConflict: 'participant_id,day' })).error, 'Skidag met bron GPX')
 
+// Testfuncties: feedback, gebruik, fouten, enquête, programma, paklijst
+ok(!(await u2.c.from('feedback').insert({ participant_id: u2.id, kind: 'idee', page: '/', message: 'Leuke app' })).error, 'Feedback versturen')
+ok((await u3.c.from('feedback').select('*')).data.length === 0, 'Ander ziet feedback niet')
+ok((await admin.c.from('feedback').select('*')).data.length === 1, 'Beheer ziet feedback')
+await u2.c.rpc('log_page_view', { p_page: '/duels' }); await u2.c.rpc('log_page_view', { p_page: '/duels' }); await u3.c.rpc('log_page_view', { p_page: '/duels' })
+const us = (await admin.c.rpc('admin_usage')).data?.find((x) => x.page === '/duels')
+ok(us && Number(us.users) === 2 && Number(us.views) === 3, 'Gebruik geteld per onderdeel')
+ok(((await u2.c.rpc('admin_usage')).data ?? []).length === 0, 'Gebruik alleen voor beheer')
+ok((await u2.c.from('page_views').select('*')).data?.length === 0, 'Losse bezoeken niet leesbaar')
+await u2.c.rpc('log_client_error', { p_page: '/x', p_message: 'boem', p_detail: 'stack', p_agent: 'test' })
+ok((await admin.c.from('client_errors').select('*')).data.length === 1 && (await u2.c.from('client_errors').select('*')).data.length === 0, 'Foutmelding opgeslagen, alleen beheer leest')
+ok(!(await u2.c.from('survey_responses').upsert({ participant_id: u2.id, recommend: 9, favorite: 'duels', pay: '€3–5 per persoon' })).error, 'Enquête invullen')
+ok(!(await u2.c.from('survey_responses').upsert({ participant_id: u2.id, recommend: 10 })).error, 'Enquête aanpassen')
+ok(!!(await u2.c.from('survey_responses').insert({ participant_id: u3.id, recommend: 0 })).error, 'Niet voor een ander invullen')
+ok((await u3.c.from('survey_responses').select('*')).data.length === 0, 'Ander ziet antwoorden niet')
+ok(!!(await u2.c.from('schedule_items').insert({ day: todayV, at: '20:00', title: 'Hack' })).error, 'Alleen beheer plant programma')
+sql(`insert into public.schedule_items(day, at, title, emoji) values (public.vienna_today(), ((now() at time zone 'Europe/Vienna') + interval '10 minutes')::time, 'Diner', '🍽️')`)
+sql(`select private.schedule_job()`); sql(`select private.schedule_job()`)
+ok(sql(`select count(*) from public.activity where kind = 'programma'`) === '1', 'Programma-melding 30 min vooraf, één keer')
+const pk = (await u2.c.from('packing_items').select('*')).data
+ok(pk.length >= 20, `Paklijst gevuld (${pk.length})`)
+ok(!(await u2.c.from('packing_checks').insert({ participant_id: u2.id, item_id: pk[0].id })).error, 'Paklijst afvinken')
+ok((await u3.c.from('packing_checks').select('*')).data.length === 0, 'Vinkjes zijn privé')
+ok(!!(await u2.c.from('packing_items').insert({ text: 'Hack' })).error, 'Alleen beheer wijzigt paklijst')
+
 const wipe = await admin.c.rpc('admin_clear_game_data')
 ok(!wipe.error, `Alle spelgegevens wissen werkt ${wipe.error?.message ?? ''}`)
 

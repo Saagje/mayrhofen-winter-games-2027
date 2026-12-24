@@ -4,6 +4,7 @@ import './index.css'
 import App from './App'
 import { PageBoundary, reloadOnceForNewVersion } from './components/PageBoundary'
 import { startUpdater } from './lib/updater'
+import { startErrorLogging } from './lib/telemetry'
 
 // Bij openen altijd bovenaan beginnen (iOS herstelt anders de oude scrollpositie).
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
@@ -15,6 +16,7 @@ window.addEventListener('vite:preloadError', (e) => {
 
 // Nieuwe versie automatisch ophalen (ook bij terugkeren naar de app).
 startUpdater()
+startErrorLogging()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

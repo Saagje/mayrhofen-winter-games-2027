@@ -4,6 +4,7 @@ import { useApp } from '../../lib/app'
 import { supabase, rpc, errMsg } from '../../lib/supabase'
 import { computeStandings } from '../../lib/standings'
 import { Section, toast } from '../../components/ui'
+import { PhotoZip } from '../../components/PhotoZip'
 
 const TABLES = ['settings', 'participants', 'ski_stats', 'vote_categories', 'vote_rounds', 'vote_round_categories', 'vote_progress', 'round_results', 'prediction_questions', 'predictions', 'bonus_points', 'awards', 'photos', 'photo_likes', 'photo_comments', 'photo_of_day', 'expenses', 'expense_shares', 'activity', 'audit_log', 'points_ledger']
 
@@ -75,6 +76,7 @@ export function ExportAdmin() {
       <div className="card space-y-3 p-4">
         <button className="btn-primary w-full" onClick={exportJson} disabled={busy}><FileDown size={18} /> {busy ? 'Bezig…' : 'Volledige back-up (JSON)'}</button>
         <button className="btn-ghost w-full" onClick={exportStandings}><FileDown size={18} /> Eindklassement (CSV / Excel)</button>
+        <PhotoZip />
         <div>
           <span className="label">Losse tabel als CSV</span>
           <div className="flex flex-wrap gap-1.5">

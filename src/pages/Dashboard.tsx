@@ -6,6 +6,7 @@ import { supabase, q } from '../lib/supabase'
 import { computeStandings } from '../lib/standings'
 import type { DuoPair, Challenge, Duel, Activity, Photo, RoundResult, SkiStat, VoteCategory, VoteRound } from '../lib/types'
 import { Countdown } from '../components/Countdown'
+import { HomeExtras } from '../components/HomeExtras'
 import { Avatar, Section, medalFor } from '../components/ui'
 import { formatDay, minutesToText, timeAgo } from '../lib/time'
 import { num } from '../lib/format'
@@ -124,6 +125,7 @@ export default function Dashboard() {
       </Link>
 
       <PushToggle compact />
+      <HomeExtras />
       {data.data?.duels.map((d) => (
         <Link key={d.id} to="/duels" className="mb-3 flex items-center gap-3 rounded-3xl bg-gradient-to-r from-red-500 to-orange-500 p-4 shadow-lg">
           <Swords size={26} />

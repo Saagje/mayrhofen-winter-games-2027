@@ -15,8 +15,9 @@ import { ExportAdmin } from './ExportAdmin'
 import { LogAdmin } from './LogAdmin'
 import { MorningAdmin } from './MorningAdmin'
 import { GamesAdmin } from './GamesAdmin'
+import { TestAdmin } from './TestAdmin'
 
-type Tab = 'spellen' | 'ochtend' | 'deelnemers' | 'rondes' | 'categorieen' | 'voorspellingen' | 'statistieken' | 'punten' | 'moderatie' | 'finale' | 'export' | 'logboek'
+type Tab = 'spellen' | 'ochtend' | 'deelnemers' | 'rondes' | 'categorieen' | 'voorspellingen' | 'statistieken' | 'punten' | 'moderatie' | 'finale' | 'export' | 'logboek' | 'test'
 
 export default function Admin() {
   const { me } = useApp()
@@ -30,6 +31,7 @@ export default function Admin() {
         onChange={setTab}
         options={[
           { value: 'rondes', label: 'Stemrondes' },
+          { value: 'test', label: 'Feedback & test' },
           { value: 'spellen', label: 'Spellen & meldingen' },
           { value: 'deelnemers', label: 'Deelnemers' },
           { value: 'voorspellingen', label: 'Voorspellingen' },
@@ -54,6 +56,7 @@ export default function Admin() {
       {tab === 'finale' && <SettingsAdmin />}
       {tab === 'export' && <ExportAdmin />}
       {tab === 'logboek' && <LogAdmin />}
+      {tab === 'test' && <TestAdmin />}
     </div>
   )
 }

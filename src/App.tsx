@@ -33,6 +33,9 @@ const MapPage = lazy(() => import('./pages/MapPage'))
 const Badges = lazy(() => import('./pages/Badges'))
 const Wheel = lazy(() => import('./pages/Wheel'))
 const Duos = lazy(() => import('./pages/Duos'))
+const Schedule = lazy(() => import('./pages/Schedule'))
+const Packing = lazy(() => import('./pages/Packing'))
+const Survey = lazy(() => import('./pages/Survey'))
 
 function Gate() {
   const { ready, meId, me, loadError, logout } = useApp()
@@ -91,6 +94,9 @@ function Gate() {
           <Route path="prestaties" element={<Badges />} />
           <Route path="rad" element={<Wheel />} />
           <Route path="duos" element={<Duos />} />
+          <Route path="programma" element={<Schedule />} />
+          <Route path="paklijst" element={<Packing />} />
+          <Route path="enquete" element={<Survey />} />
           <Route path="beheer" element={<Admin />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

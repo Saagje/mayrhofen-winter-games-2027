@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom'
-import { Info as InfoIcon, MountainSnow as Snow, Map as MapIcon, Medal, Disc3, Grid3x3, Swords, Beer, Sparkles, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
+import { CalendarClock, Backpack, ClipboardCheck, Info as InfoIcon, MountainSnow as Snow, Map as MapIcon, Medal, Disc3, Grid3x3, Swords, Beer, Sparkles, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { Avatar, PageHeader, toast } from '../components/ui'
 import { PushToggle } from '../components/PushToggle'
 import { openIntro } from '../components/Intro'
+import { surveyOpen } from './Survey'
 
 export default function More() {
-  const { me, logout, settings } = useApp()
+  const { me, logout, settings, today } = useApp()
   const items = [
+    ...(surveyOpen(settings, today) ? [{ to: '/enquete', icon: ClipboardCheck, label: 'Enquête: hoe was de app?', sub: '5 korte vragen, help ons verbeteren' }] : []),
+    { to: '/programma', icon: CalendarClock, label: 'Dagprogramma', sub: 'Wat staat er wanneer gepland' },
+    { to: '/paklijst', icon: Backpack, label: 'Paklijst', sub: 'Vink af wat in je tas zit' },
     { to: '/pistes', icon: Snow, label: 'Pistes & condities', sub: 'Liften, pistes, sneeuw en lawinegevaar' },
     { to: '/kaart', icon: MapIcon, label: 'Kaart', sub: 'Waar is iedereen + favoriete plekken' },
     { to: '/info', icon: InfoIcon, label: 'Reisinfo', sub: 'Verblijf, skipas, noodnummers' },

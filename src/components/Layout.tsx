@@ -14,10 +14,12 @@ const items = [
   { to: '/meer', label: 'Meer', icon: Ellipsis },
 ]
 
-const moreRoutes = ['/meer', '/ochtend', '/uitspraken', '/domme-dingen', '/bingo', '/opdrachten', '/duels', '/drankjes', '/boetepot', '/wrapped', '/info', '/pistes', '/kaart', '/prestaties', '/rad', '/duos', '/ski', '/voorspellingen', '/uitgaven', '/profiel', '/beheer']
+const moreRoutes = ['/meer', '/programma', '/paklijst', '/enquete', '/ochtend', '/uitspraken', '/domme-dingen', '/bingo', '/opdrachten', '/duels', '/drankjes', '/boetepot', '/wrapped', '/info', '/pistes', '/kaart', '/prestaties', '/rad', '/duos', '/ski', '/voorspellingen', '/uitgaven', '/profiel', '/beheer']
 
 import { applyUpdateIfPending } from '../lib/updater'
 import { Intro } from './Intro'
+import { FeedbackButton } from './FeedbackButton'
+import { logPageView } from '../lib/telemetry'
 
 export function Layout() {
   const { pathname } = useLocation()
@@ -26,11 +28,13 @@ export function Layout() {
   useEffect(() => {
     window.scrollTo(0, 0)
     applyUpdateIfPending()
+    logPageView(pathname)
   }, [pathname])
   return (
     <div className="relative min-h-dvh">
       <Backdrop />
       <Intro />
+      <FeedbackButton />
       {/* Effen balk achter de klok/notch, zodat er niets onleesbaar onder de statusbalk schuift. */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[env(safe-area-inset-top)] bg-navy-900" />
       <main className="mx-auto max-w-2xl px-4 pb-32">
