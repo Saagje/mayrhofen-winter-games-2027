@@ -10,10 +10,10 @@ const URL =
 const TOP_M = 2000
 const URL_TOP =
   'https://api.open-meteo.com/v1/forecast?latitude=47.1667&longitude=11.8667&elevation=' + TOP_M +
-  '&current=temperature_2m&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FVienna&forecast_days=14'
-const CACHE = 'mwg-weer14top'
+  '&current=temperature_2m,snow_depth&hourly=snowfall&forecast_hours=24&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FVienna&forecast_days=14'
+const CACHE = 'mwg-weer14sneeuw'
 
-type Top = { current: { temperature_2m: number }; daily: { temperature_2m_max: number[]; temperature_2m_min: number[] } }
+type Top = { current: { temperature_2m: number; snow_depth?: number }; hourly?: { snowfall: number[] }; daily: { temperature_2m_max: number[]; temperature_2m_min: number[] } }
 type W = {
   top?: Top
   current: { temperature_2m: number; apparent_temperature: number; weather_code: number; time: string }
@@ -77,6 +77,22 @@ export function Weather() {
           </div>
         )}
       </div>
+      {w.top && w.top.current.snow_depth != null && (() => {
+        const depth = Math.round(w.top.current.snow_depth * 100)
+        const next = Math.round((w.top.hourly?.snowfall ?? []).slice(0, 24).reduce((a, b) => a + (b || 0), 0))
+        return (
+          <div className="mt-3 grid grid-cols-2 gap-2 text-center">
+            <div className="rounded-2xl bg-ice-400/10 px-3 py-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-ice-300">❄️ Sneeuw op de berg</p>
+              <p className="h-display text-2xl">{depth} cm</p>
+            </div>
+            <div className="rounded-2xl bg-ice-400/10 px-3 py-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-ice-300">🌨️ Komende 24 uur</p>
+              <p className="h-display text-2xl">{next > 0 ? `+${next} cm` : 'Droog'}</p>
+            </div>
+          </div>
+        )
+      })()}
       <div className="no-scrollbar -mx-4 mt-3 flex snap-x snap-mandatory gap-1 overflow-x-auto px-4 text-center">
         {w.daily.time.map((d, i) => (
           <div key={d} className="w-[calc((100%-1rem)/5)] shrink-0 snap-start rounded-xl bg-white/5 py-2">
@@ -90,7 +106,7 @@ export function Weather() {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-center text-[10px] text-white/40">Dal (630 m) en ⛰️ top ({TOP_M} m) · swipe voor 14 dagen →</p>
+      <p className="mt-2 text-center text-[10px] text-white/40">Dal (630 m) en ⛰️ top ({TOP_M} m) · sneeuw is een schatting van het weermodel · swipe voor 14 dagen →</p>
     </div>
   )
 }
