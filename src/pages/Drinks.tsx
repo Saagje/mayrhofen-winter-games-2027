@@ -9,6 +9,7 @@ import { formatDay, viennaDate } from '../lib/time'
 
 export const DRINKS: { kind: DrinkKind; emoji: string; label: string }[] = [
   { kind: 'bier', emoji: '🍺', label: 'Bier' },
+  { kind: 'steltz', emoji: '🍻', label: 'Steltz' },
   { kind: 'shot', emoji: '🥃', label: 'Shot / Jägerbomb' },
   { kind: 'wijn', emoji: '🍷', label: 'Wijn / Glühwein' },
   { kind: 'cocktail', emoji: '🍹', label: 'Cocktail' },
@@ -73,7 +74,7 @@ export default function Drinks() {
           <p className="text-sm text-white/70">Jij vanavond: <b className="h-display text-2xl text-orange-400">{mineTonight.length}</b> {mineTonight.length > 0 && <span>{mineTonight.map((d) => drinkEmoji(d.kind)).join('')}</span>}</p>
           {mineTonight.length > 0 && <button onClick={undo} className="btn btn-sm bg-white/10"><Undo2 size={14} /> Oeps</button>}
         </div>
-        <div className="grid grid-cols-5 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           {DRINKS.map((d) => (
             <button key={d.kind} onClick={() => add(d.kind)} disabled={busy} className="flex flex-col items-center gap-1 rounded-2xl bg-white/5 py-3 transition active:scale-90 active:bg-orange-500/30">
               <span className="text-3xl">{d.emoji}</span>
@@ -81,6 +82,7 @@ export default function Drinks() {
             </button>
           ))}
         </div>
+        <p className="mt-2 text-center text-[11px] text-white/40">Max. 1 drankje per 2 minuten. Per ongeluk getikt? Gebruik "Oeps".</p>
       </div>
 
       <Tabs value={tab} onChange={setTab} options={[{ value: 'avond', label: 'Vanavond' }, { value: 'week', label: 'Hele week' }]} />
