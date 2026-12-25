@@ -6,7 +6,7 @@ import { supabase, q, errMsg } from '../lib/supabase'
 import { Avatar, PageHeader, Spinner, Tabs, medalFor, toast } from '../components/ui'
 import { formatDay } from '../lib/time'
 
-export type Fall = { id: string; participant_id: string; kind: 'gewoon' | 'spectaculair' | 'lift'; day: string; created_at: string }
+export type Fall = { id: string; participant_id: string; reported_by: string | null; kind: 'gewoon' | 'spectaculair' | 'lift'; day: string; created_at: string }
 
 export const FALLS = [
   { kind: 'gewoon', emoji: '🤸', label: 'Gevallen' },
@@ -19,27 +19,33 @@ export default function Falls() {
   const { meId, participants, today } = useApp()
   const [tab, setTab] = useState<'vandaag' | 'week'>('vandaag')
   const [busy, setBusy] = useState(false)
+  const [who, setWho] = useState<string | null>(null)
   const data = useLive(['falls'], async () => (await q(supabase.from('falls').select('*').order('created_at'))) as Fall[])
   if (!data.data) return <Spinner />
   const all = data.data
   const scope = tab === 'vandaag' ? all.filter((f) => f.day === today) : all
+  const target = who ?? meId
   const mineToday = all.filter((f) => f.participant_id === meId && f.day === today)
+  // Wat ik vandaag heb gemeld (van mezelf of een ander): dat kan ik met Oeps weghalen.
+  const myReports = all.filter((f) => f.reported_by === meId && f.day === today)
+  const targetName = target === meId ? 'jij' : participants.find((p) => p.id === target)?.name
 
   async function add(kind: Fall['kind']) {
     if (!meId || busy) return
     setBusy(true)
-    const r = await supabase.from('falls').insert({ participant_id: meId, kind })
+    const r = await supabase.from('falls').insert({ participant_id: target, reported_by: meId, kind })
     setBusy(false)
     if (r.error) return toast(errMsg(r.error), 'err')
-    toast(kind === 'spectaculair' ? '💥 Wat een klapper! Staat in de feed.' : kind === 'lift' ? '🚡 Klassieker!' : '🤸 Au! Genoteerd.')
+    toast(`${fallEmoji(kind)} ${target === meId ? 'Au! Genoteerd.' : `Genoteerd voor ${targetName}.`}${kind === 'spectaculair' ? ' Staat in de feed.' : ''}`)
+    setWho(null)
     data.reload()
   }
   async function undo() {
-    const last = mineToday[mineToday.length - 1]
+    const last = myReports[myReports.length - 1]
     if (!last) return
     const r = await supabase.from('falls').delete().eq('id', last.id)
     if (r.error) return toast(errMsg(r.error), 'err')
-    toast('Laatste val weggehaald')
+    toast(`Laatste melding weggehaald (${participants.find((p) => p.id === last.participant_id)?.name})`)
     data.reload()
   }
 
@@ -66,8 +72,14 @@ export default function Falls() {
       <div className="card mb-4 p-4">
         <div className="mb-3 flex items-center justify-between">
           <p className="text-sm text-white/70">Jij vandaag: <b className="h-display text-2xl text-orange-400">{mineToday.length}</b> {mineToday.length > 0 && <span>{mineToday.map((f) => fallEmoji(f.kind)).join('')}</span>}</p>
-          {mineToday.length > 0 && <button onClick={undo} className="btn btn-sm bg-white/10"><Undo2 size={14} /> Oeps</button>}
+          {myReports.length > 0 && <button onClick={undo} className="btn btn-sm bg-white/10"><Undo2 size={14} /> Oeps</button>}
         </div>
+        <label className="mb-3 block">
+          <span className="label">Wie viel er?</span>
+          <select className="input" value={target ?? ''} onChange={(e) => setWho(e.target.value === meId ? null : e.target.value)} disabled={busy}>
+            {participants.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.id === meId ? `${p.name} (ikzelf)` : p.name}</option>)}
+          </select>
+        </label>
         <div className="grid grid-cols-3 gap-2">
           {FALLS.map((f) => (
             <button key={f.kind} onClick={() => add(f.kind)} disabled={busy} className="flex flex-col items-center gap-1 rounded-2xl bg-white/5 py-4 transition active:scale-90 active:bg-orange-500/30">
@@ -76,7 +88,7 @@ export default function Falls() {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-center text-[11px] text-white/40">Wees eerlijk! Een spectaculaire val komt in de feed.</p>
+        <p className="mt-2 text-center text-[11px] text-white/40">Zag je iemand vallen? Kies de naam en tik. Een spectaculaire val komt in de feed.</p>
       </div>
 
       <Tabs value={tab} onChange={setTab} options={[{ value: 'vandaag', label: 'Vandaag' }, { value: 'week', label: 'Hele week' }]} />

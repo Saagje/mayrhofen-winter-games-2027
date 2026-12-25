@@ -444,9 +444,10 @@ ok((await u3.c.from('packing_checks').select('*')).data.length === 0, 'Vinkjes z
 ok(!!(await u2.c.from('packing_items').insert({ text: 'Hack' })).error, 'Alleen beheer wijzigt paklijst')
 
 // Valmeter
-ok(!(await u2.c.from('falls').insert({ participant_id: u2.id, kind: 'spectaculair' })).error, 'Val invullen')
-ok(!!(await u2.c.from('falls').insert({ participant_id: u2.id })).error, 'Max. 1 val per 30 seconden')
-ok(!!(await u2.c.from('falls').insert({ participant_id: u3.id })).error, 'Niet voor een ander invullen')
+ok(!(await u2.c.from('falls').insert({ participant_id: u2.id, reported_by: u2.id, kind: 'spectaculair' })).error, 'Val invullen')
+ok(!!(await u3.c.from('falls').insert({ participant_id: u2.id, reported_by: u3.id })).error, 'Zelfde val niet dubbel (30 sec)')
+ok(!(await u2.c.from('falls').insert({ participant_id: u3.id, reported_by: u2.id })).error, 'Val van een ander melden')
+ok(!!(await u2.c.from('falls').insert({ participant_id: u4.id, reported_by: u3.id })).error, 'Niet namens een ander melden')
 ok(sql(`select count(*) from public.activity where kind = 'val'`) === '1', 'Spectaculaire val in de feed')
 
 const wipe = await admin.c.rpc('admin_clear_game_data')
