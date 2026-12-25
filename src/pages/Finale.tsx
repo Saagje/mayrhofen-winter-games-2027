@@ -32,7 +32,7 @@ export default function Finale() {
   const { settings, me, participants, ledger, today, byId } = useApp()
   const [step, setStep] = useState(0)
   const data = useLive(['ski_stats', 'round_results', 'photos', 'photo_likes', 'vote_rounds'], async () => {
-    const [ski, results, rounds, cats, photos, likes, quotes, qlikes, dumb, dumbRes, drinks, fines, bwins, duels, subs, mq, mt, falls, fingers] = await Promise.all([
+    const [ski, results, rounds, cats, photos, likes, quotes, qlikes, dumb, dumbRes, drinks, fines, bwins, duels, subs, mq, mt, falls, fingers, dice] = await Promise.all([
       q(supabase.from('ski_stats').select('*')),
       q(supabase.from('round_results').select('*')),
       q(supabase.from('vote_rounds').select('*').eq('status', 'gepubliceerd')),
@@ -52,11 +52,14 @@ export default function Finale() {
       rpc<MorningTotal[]>('morning_totals').catch(() => [] as MorningTotal[]),
       q(supabase.from('falls').select('participant_id')),
       q(supabase.from('finger_games').select('loser_id')),
+      q(supabase.from('dice_games').select('loser_id, rolls')),
     ])
     const pub = new Set((rounds as VoteRound[]).map((r) => r.id))
     return { rounds: rounds as VoteRound[], allResults: results as RoundResult[], ski: ski as SkiStat[], results: (results as RoundResult[]).filter((r) => pub.has(r.round_id)), cats: cats as VoteCategory[], photos: photos as Photo[], likes: likes as PhotoLike[], quotes: quotes as Quote[], qlikes: qlikes as QuoteLike[], dumb: dumb as DumbThing[], dumbRes,
       drinks: drinks as { participant_id: string }[], fines: fines as { participant_id: string; amount_cents: number }[], bwins: bwins as BingoWin[],
-      duels: duels as Duel[], subs: subs as { participant_id: string }[], mq: mq as MorningQuestion[], mt, falls: falls as { participant_id: string }[], fingers: (fingers as { loser_id: string }[]).map((g) => ({ participant_id: g.loser_id })) }
+      duels: duels as Duel[], subs: subs as { participant_id: string }[], mq: mq as MorningQuestion[], mt, falls: falls as { participant_id: string }[], fingers: (fingers as { loser_id: string }[]).map((g) => ({ participant_id: g.loser_id })),
+      dice: (dice as { loser_id: string }[]).map((g) => ({ participant_id: g.loser_id })),
+      mexico: (dice as { rolls: { p: string; score: number }[] }[]).flatMap((g) => g.rolls.filter((t) => t.score === 1000).map((t) => ({ participant_id: t.p }))) }
   })
 
   const allowed = settings?.finale_active || me?.is_admin
@@ -169,12 +172,16 @@ export default function Finale() {
   const drinkTop = countBy(d.drinks)
   const fallTop = countBy(d.falls)
   const fingerTop = countBy(d.fingers)
+  const diceTop = countBy(d.dice)
+  const mexicoTop = countBy(d.mexico)
   const subTop = countBy(d.subs)
   const bingoFirst = d.bwins.find((w) => w.kind === 'kaart') ?? d.bwins.find((w) => w.kind === 'rij')
   const titles = [
     drinkTop && { e: '🍺', t: 'Drankkoning', ids: drinkTop.ids, v: `${drinkTop.n} drankjes` },
     fallTop && { e: '🤸', t: 'Valkoning', ids: fallTop.ids, v: `${fallTop.n} keer gevallen` },
     fingerTop && { e: '☝️', t: 'Grootste verliezer bij Vingeren', ids: fingerTop.ids, v: `${fingerTop.n} keer verloren` },
+    diceTop && { e: '🎲', t: 'Grootste verliezer bij Mexen', ids: diceTop.ids, v: `${diceTop.n} keer verloren` },
+    mexicoTop && { e: '🌵', t: 'Mexico-koning', ids: mexicoTop.ids, v: `${mexicoTop.n}× Mexico gegooid` },
     duelWins && { e: '⚔️', t: 'Duelkampioen', ids: duelWins.ids, v: `${duelWins.n} gewonnen` },
     subTop && { e: '🎯', t: 'Opdrachtenkoning', ids: subTop.ids, v: `${subTop.n} opdrachten` },
     bingoFirst && { e: '🎱', t: bingoFirst.kind === 'kaart' ? 'Eerste volle bingokaart' : 'Eerste bingo', ids: [bingoFirst.participant_id], v: '' },

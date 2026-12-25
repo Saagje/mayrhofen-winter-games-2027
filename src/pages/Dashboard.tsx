@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Hand, PersonStanding, Map as MapIcon, Info as InfoIcon, Medal, Users, Disc3, Grid3x3, Target, Swords, Beer, Frown, Sunrise, MessageSquareQuote, Vote, MountainSnow, Camera, Wallet, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
+import { Dices, Hand, PersonStanding, Map as MapIcon, Info as InfoIcon, Medal, Users, Disc3, Grid3x3, Target, Swords, Beer, Frown, Sunrise, MessageSquareQuote, Vote, MountainSnow, Camera, Wallet, CircleHelp, ChevronRight, Sparkles } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { useLive, useNow } from '../hooks/useLive'
 import { supabase, q } from '../lib/supabase'
@@ -203,6 +203,7 @@ export default function Dashboard() {
             { to: '/drankjes', icon: Beer, label: 'Drankjes' },
             { to: '/valmeter', icon: PersonStanding, label: 'Valmeter' },
             { to: '/vingeren', icon: Hand, label: 'Vingeren' },
+            { to: '/mexen', icon: Dices, label: 'Mexen' },
             { to: '/uitspraken', icon: MessageSquareQuote, label: 'Quote van de Piste' },
             { to: '/domme-dingen', icon: Frown, label: 'Domme dingen' },
             { to: '/voorspellingen', icon: CircleHelp, label: 'Voorspellen' },

@@ -38,6 +38,7 @@ const Packing = lazy(() => import('./pages/Packing'))
 const Survey = lazy(() => import('./pages/Survey'))
 const Falls = lazy(() => import('./pages/Falls'))
 const Fingers = lazy(() => import('./pages/Fingers'))
+const Dice = lazy(() => import('./pages/Dice'))
 
 function Gate() {
   const { ready, meId, me, loadError, logout } = useApp()
@@ -101,6 +102,7 @@ function Gate() {
           <Route path="enquete" element={<Survey />} />
           <Route path="valmeter" element={<Falls />} />
           <Route path="vingeren" element={<Fingers />} />
+          <Route path="mexen" element={<Dice />} />
           <Route path="beheer" element={<Admin />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
