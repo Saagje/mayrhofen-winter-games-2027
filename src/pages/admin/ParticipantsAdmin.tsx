@@ -6,9 +6,9 @@ import { supabase, rpc, errMsg } from '../../lib/supabase'
 import { compressAvatar } from '../../lib/images'
 import type { Participant } from '../../lib/types'
 import { Avatar, Modal, Section, toast, useConfirm } from '../../components/ui'
-import { formatDateTime } from '../../lib/time'
+import { timeAgo, formatDateTime } from '../../lib/time'
 
-type PinRow = { participant_id: string; name: string; pin: string | null; created_at: string | null; devices: number; locked_until: string | null }
+type PinRow = { participant_id: string; name: string; pin: string | null; created_at: string | null; devices: number; locked_until: string | null; last_active: string | null }
 
 export function ParticipantsAdmin() {
   const { participants, meId } = useApp()
@@ -64,7 +64,7 @@ export function ParticipantsAdmin() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{p.slot}. {p.name} {p.is_admin && <span className="chip ml-1 bg-orange-500/20 text-orange-300">beheer</span>} {!p.active && <span className="chip ml-1 bg-white/10">inactief</span>}</p>
                   <p className="text-xs text-white/50">
-                    {pr ? `${pr.devices} apparaat${pr.devices === 1 ? '' : 'en'} ingelogd` : ''}
+                    {pr ? (pr.last_active ? `Laatst actief ${timeAgo(pr.last_active)}` : 'Nog nooit ingelogd') : ''}
                     {pr?.locked_until && new Date(pr.locked_until) > new Date() ? ` · geblokkeerd tot ${formatDateTime(pr.locked_until)}` : ''}
                   </p>
                 </div>
