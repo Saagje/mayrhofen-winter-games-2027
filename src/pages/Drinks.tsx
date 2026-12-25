@@ -87,7 +87,7 @@ export default function Drinks() {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-center text-[11px] text-white/40">Max. 1 drankje per 2 minuten. Per ongeluk getikt? Gebruik "Oeps".</p>
+        <p className="mt-2 text-center text-[11px] text-white/40">Max. 1 drankje per 30 seconden. Per ongeluk getikt? Gebruik "Oeps".</p>
       </div>
 
       <Tabs value={tab} onChange={setTab} options={[{ value: 'avond', label: 'Vanavond' }, { value: 'week', label: 'Hele week' }]} />
