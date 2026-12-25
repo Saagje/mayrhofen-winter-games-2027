@@ -12,7 +12,6 @@ type Throw = [number, number]
 type Turn = { p: string; throws: Throw[]; score: number; tiebreak?: boolean }
 export type DiceGame = { id: string; players: string[]; max_throws: number; rolls: Turn[]; mexico_count: number; loser_id: string; loser_score: string | null; spin_text: string | null; created_at: string }
 
-const FACES = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅']
 /** Mexico (2-1) is het hoogst, dan dubbel 6 t/m dubbel 1, dan 65 t/m 31. */
 export const scoreOf = ([a, b]: Throw) => {
   const hi = Math.max(a, b), lo = Math.min(a, b)
@@ -21,6 +20,20 @@ export const scoreOf = ([a, b]: Throw) => {
   return hi * 10 + lo
 }
 export const labelOf = (s: number) => (s === 1000 ? 'Mexico!' : s >= 100 ? `dubbel ${s / 100}` : String(s))
+const PIPS: Record<number, [number, number][]> = {
+  1: [[50, 50]], 2: [[27, 27], [73, 73]], 3: [[27, 27], [50, 50], [73, 73]],
+  4: [[27, 27], [73, 27], [27, 73], [73, 73]], 5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]],
+  6: [[27, 25], [73, 25], [27, 50], [73, 50], [27, 75], [73, 75]],
+}
+/** Grote getekende dobbelsteen. */
+function Die({ v, size = 120, dim = false, spin = false }: { v: number; size?: number; dim?: boolean; spin?: boolean }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" className={`drop-shadow-xl transition-transform ${spin ? 'rotate-12 scale-95' : ''}`} style={{ opacity: dim ? 0.2 : 1 }}>
+      <rect x="3" y="3" width="94" height="94" rx="18" fill="#fff" stroke="#cbd5e1" strokeWidth="2" />
+      {(PIPS[v] ?? []).map(([x, y], i) => <circle key={i} cx={x} cy={y} r="9" fill={v === 1 ? '#dc2626' : '#0f172a'} />)}
+    </svg>
+  )
+}
 const roll = (): Throw => [1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6)]
 
 export default function Dice() {
@@ -171,8 +184,8 @@ export default function Dice() {
             <Avatar p={byId.get(who)} size={44} />
             <p className="text-lg"><b>{byId.get(who)?.name}</b> is aan de beurt</p>
           </div>
-          <div className={`mb-2 flex justify-center gap-3 text-8xl leading-none ${rolling ? 'animate-pulse' : ''}`}>
-            {shown ? <><span>{FACES[shown[0]]}</span><span>{FACES[shown[1]]}</span></> : <span className="text-white/20">⚀⚀</span>}
+          <div className="my-4 flex justify-center gap-5">
+            {shown ? <><Die v={shown[0]} spin={!!rolling} /><Die v={shown[1]} spin={!!rolling} /></> : <><Die v={1} dim /><Die v={1} dim /></>}
           </div>
           {last && !rolling && <p className={`h-display mb-3 text-center text-3xl ${lastScore === 1000 ? 'text-yellow-300' : ''}`}>{labelOf(lastScore)}</p>}
           {cur.length > 1 && <p className="mb-2 text-center text-xs text-white/50">Eerder: {cur.slice(0, -1).map((t) => labelOf(scoreOf(t))).join(', ')}</p>}
@@ -181,7 +194,7 @@ export default function Dice() {
             <div>
               <p className="mb-1 text-center text-sm text-white/60">{pick.length ? `Eerste steen: ${pick[0]}. En de tweede?` : 'Tik de ogen van de twee stenen in'}</p>
               <div className="mb-2 grid grid-cols-6 gap-1.5">
-                {[1, 2, 3, 4, 5, 6].map((v) => <button key={v} className="rounded-xl bg-white/10 py-2 text-3xl active:scale-95" onClick={() => realPick(v)}>{FACES[v]}</button>)}
+                {[1, 2, 3, 4, 5, 6].map((v) => <button key={v} className="flex justify-center rounded-xl bg-white/10 p-1.5 active:scale-95" onClick={() => realPick(v)}><Die v={v} size={44} /></button>)}
               </div>
             </div>
           ) : null}
