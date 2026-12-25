@@ -13,7 +13,7 @@ type ClientError = { id: number; created_at: string; participant_id: string | nu
 const PAGE_NAMES: Record<string, string> = {
   '/': 'Home', '/klassement': 'Klassement', '/stemmen': 'Stemrondes', '/fotos': "Foto's", '/meer': 'Meer', '/ski': 'Mijn kilometers', '/voorspellingen': 'Voorspellingen',
   '/uitgaven': 'Uitgaven', '/profiel': 'Profielen', '/uitspraken': 'Quote van de Piste', '/domme-dingen': 'Domme dingen', '/bingo': 'Bingo', '/duels': 'Duels',
-  '/drankjes': 'Drankjesteller', '/valmeter': 'Valmeter', '/wrapped': 'Wrapped', '/info': 'Reisinfo', '/pistes': 'Pistes', '/kaart': 'Kaart', '/prestaties': 'Prestaties', '/rad': 'Challenge rad',
+  '/drankjes': 'Drankjesteller', '/valmeter': 'Valmeter', '/vingeren': 'Vingeren & Vijfen', '/wrapped': 'Wrapped', '/info': 'Reisinfo', '/pistes': 'Pistes', '/kaart': 'Kaart', '/prestaties': 'Prestaties', '/rad': 'Challenge rad',
   '/programma': 'Dagprogramma', '/paklijst': 'Paklijst', '/enquete': 'Enquête', '/beheer': 'Beheer', '/finale': 'Finale',
 }
 

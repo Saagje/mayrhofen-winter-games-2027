@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { MessageCircle } from 'lucide-react'
-import { supabase, errMsg } from '../lib/supabase'
+import { errMsg } from '../lib/supabase'
+import { sendOrQueue } from '../lib/offline'
 import { useApp } from '../lib/app'
 import { Modal, toast } from './ui'
 
@@ -23,10 +24,14 @@ export function FeedbackButton() {
   async function send() {
     if (text.trim().length < 2) return
     setBusy(true)
-    const r = await supabase.from('feedback').insert({ participant_id: meId, kind, page: pathname, message: text.trim() })
-    setBusy(false)
-    if (r.error) return toast(errMsg(r.error), 'err')
-    toast('Bedankt! Je bericht is verstuurd 🙌')
+    try {
+      const res = await sendOrQueue({ type: 'insert', table: 'feedback', row: { id: crypto.randomUUID(), participant_id: meId, kind, page: pathname, message: text.trim() } })
+      toast(res === 'queued' ? 'Bewaard, wordt verstuurd zodra je bereik hebt 📶' : 'Bedankt! Je bericht is verstuurd 🙌')
+    } catch (e) {
+      return toast(errMsg(e), 'err')
+    } finally {
+      setBusy(false)
+    }
     setText('')
     setOpen(false)
   }

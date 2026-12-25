@@ -3,6 +3,7 @@ import { Undo2 } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
 import { supabase, q, errMsg } from '../lib/supabase'
+import { sendOrQueue } from '../lib/offline'
 import { Avatar, PageHeader, Spinner, Tabs, medalFor, toast } from '../components/ui'
 import { formatDay } from '../lib/time'
 
@@ -33,10 +34,16 @@ export default function Falls() {
   async function add(kind: Fall['kind']) {
     if (!meId || busy) return
     setBusy(true)
-    const r = await supabase.from('falls').insert({ participant_id: target, reported_by: meId, kind })
-    setBusy(false)
-    if (r.error) return toast(errMsg(r.error), 'err')
-    toast(`${fallEmoji(kind)} ${target === meId ? 'Au! Genoteerd.' : `Genoteerd voor ${targetName}.`}${kind === 'spectaculair' ? ' Staat in de feed.' : ''}`)
+    let res: 'sent' | 'queued'
+    try {
+      res = await sendOrQueue({ type: 'insert', table: 'falls', row: { id: crypto.randomUUID(), participant_id: target, reported_by: meId, kind, created_at: new Date().toISOString() } })
+    } catch (e) {
+      return toast(errMsg(e), 'err')
+    } finally {
+      setBusy(false)
+    }
+    if (res === 'queued') toast('Bewaard, wordt verstuurd zodra je bereik hebt 📶')
+    else toast(`${fallEmoji(kind)} ${target === meId ? 'Au! Genoteerd.' : `Genoteerd voor ${targetName}.`}${kind === 'spectaculair' ? ' Staat in de feed.' : ''}`)
     setWho(null)
     data.reload()
   }

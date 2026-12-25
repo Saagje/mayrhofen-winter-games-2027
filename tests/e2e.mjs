@@ -450,6 +450,21 @@ ok(!(await u2.c.from('falls').insert({ participant_id: u3.id, reported_by: u2.id
 ok(!!(await u2.c.from('falls').insert({ participant_id: u4.id, reported_by: u3.id })).error, 'Niet namens een ander melden')
 ok(sql(`select count(*) from public.activity where kind = 'val'`) === '1', 'Spectaculaire val in de feed')
 
+// Vingeren / Vijfen
+const spinsBefore = Number(sql(`select count(*) from public.wheel_spins where target_id = '${u3.id}'`))
+const fg = await u2.c.from('finger_games').insert({ kind: 'vingeren', players: [u2.id, u3.id, u4.id], out_order: [u2.id, u4.id], loser_id: u3.id, created_by: u2.id }).select().single()
+ok(!fg.error && !!fg.data?.spin_text, `Potje vingeren opgeslagen met strafdraai ${fg.error?.message ?? ''}`)
+ok(Number(sql(`select count(*) from public.wheel_spins where target_id = '${u3.id}'`)) === spinsBefore + 1, 'Verliezer draait aan het rad')
+ok(!!(await u2.c.from('finger_games').insert({ kind: 'vijfen', players: [u2.id, u3.id], loser_id: u4.id, created_by: u2.id })).error, 'Verliezer moet meespelen')
+ok(!!(await u3.c.from('finger_games').insert({ kind: 'vijfen', players: [u2.id, u3.id], loser_id: u2.id, created_by: u2.id })).error, 'Niet namens een ander opslaan')
+// Werken zonder bereik: later versturen houdt het tijdstip van invullen
+const t1 = new Date(Date.now() - 20 * 60_000).toISOString(), t2 = new Date(Date.now() - 10 * 60_000).toISOString()
+const od1 = await u3.c.from('drinks').insert({ participant_id: u3.id, kind: 'bier', created_at: t1 }), od2 = await u3.c.from('drinks').insert({ participant_id: u3.id, kind: 'bier', created_at: t2 })
+ok(!od1.error && !od2.error, `Bewaarde drankjes later versturen (tijd van invullen) ${od1.error?.message ?? ''} ${od2.error?.message ?? ''}`)
+const dupId = crypto.randomUUID()
+const fb1 = await u2.c.from('feedback').insert({ id: dupId, participant_id: u2.id, kind: 'idee', message: 'offline' })
+ok((await u2.c.from('feedback').insert({ id: dupId, participant_id: u2.id, kind: 'idee', message: 'offline' })).error?.code === '23505', 'Dubbel versturen telt niet dubbel')
+
 const wipe = await admin.c.rpc('admin_clear_game_data')
 ok(!wipe.error, `Alle spelgegevens wissen werkt ${wipe.error?.message ?? ''}`)
 ok(sql(`select count(*) from public.falls`) === '0', 'Wissen haalt ook vallen weg')

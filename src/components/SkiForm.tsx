@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { sendOrQueue } from '../lib/offline'
 import { supabase, errMsg } from '../lib/supabase'
 import type { SkiStat } from '../lib/types'
 import { formatDay } from '../lib/time'
@@ -49,12 +50,14 @@ export function SkiForm({ participantId, day, existing, days, onDayChange, onSav
     }
     if (Object.values(row).some((v) => typeof v === 'number' && Number.isNaN(v))) return toast('Controleer de getallen', 'err')
     setBusy(true)
-    const { error } = await supabase.from('ski_stats').upsert(row, { onConflict: 'participant_id,day' })
-    setBusy(false)
-    if (error) toast(errMsg(error).includes('check') ? 'Een van de waarden is onrealistisch hoog, controleer je invoer.' : errMsg(error), 'err')
-    else {
-      toast('Skidag opgeslagen ⛷️')
+    try {
+      const res = await sendOrQueue({ type: 'upsert', table: 'ski_stats', row, onConflict: 'participant_id,day' })
+      toast(res === 'queued' ? 'Bewaard ⛷️ Wordt verstuurd zodra je bereik hebt' : 'Skidag opgeslagen ⛷️')
       onSaved?.()
+    } catch (error) {
+      toast(errMsg(error).includes('check') ? 'Een van de waarden is onrealistisch hoog, controleer je invoer.' : errMsg(error), 'err')
+    } finally {
+      setBusy(false)
     }
   }
 

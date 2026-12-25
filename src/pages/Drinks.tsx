@@ -3,6 +3,7 @@ import { Beer, Undo2 } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
 import { supabase, q, errMsg } from '../lib/supabase'
+import { sendOrQueue } from '../lib/offline'
 import type { Drink, DrinkKind } from '../lib/types'
 import { Avatar, PageHeader, Spinner, Tabs, medalFor, toast } from '../components/ui'
 import { formatDay, viennaDate } from '../lib/time'
@@ -34,10 +35,14 @@ export default function Drinks() {
   async function add(kind: DrinkKind) {
     if (!meId || busy) return
     setBusy(true)
-    const r = await supabase.from('drinks').insert({ participant_id: meId, kind })
-    setBusy(false)
-    if (r.error) return toast(errMsg(r.error), 'err')
-    toast(`${drinkEmoji(kind)} Proost!`)
+    try {
+      const res = await sendOrQueue({ type: 'insert', table: 'drinks', row: { id: crypto.randomUUID(), participant_id: meId, kind, created_at: new Date().toISOString() } })
+      toast(res === 'queued' ? `${drinkEmoji(kind)} Bewaard, wordt verstuurd zodra je bereik hebt` : `${drinkEmoji(kind)} Proost!`)
+    } catch (e) {
+      return toast(errMsg(e), 'err')
+    } finally {
+      setBusy(false)
+    }
     data.reload()
   }
   async function undo() {

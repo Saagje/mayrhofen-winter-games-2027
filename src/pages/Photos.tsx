@@ -6,7 +6,7 @@ import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
 import { useSignedUrls } from '../hooks/useSignedUrls'
 import { supabase, q, errMsg } from '../lib/supabase'
-import { uploadPhoto } from '../lib/uploadPhoto'
+import { queuePhoto } from '../lib/offline'
 import type { Photo, PhotoComment, PhotoLike, PhotoOfDay } from '../lib/types'
 import { Avatar, Empty, Modal, PageHeader, Spinner, Tabs, toast, useConfirm } from '../components/ui'
 import { formatDay, timeAgo } from '../lib/time'
@@ -53,10 +53,12 @@ export default function Photos() {
     const day = isDay ? filter : today
     setUploading({ done: 0, total: list.length })
     let ok = 0
+    let queued = 0
     for (const file of list) {
       try {
-        await uploadPhoto(file, meId, day, null, filter === 'heenweg' ? 'heenweg' : null)
-        ok++
+        const res = await queuePhoto(file, meId, day, filter === 'heenweg' ? 'heenweg' : null)
+        if (res === 'queued') queued++
+        else ok++
       } catch (e) {
         toast(`Upload mislukt: ${errMsg(e)}`, 'err')
       }
@@ -64,6 +66,7 @@ export default function Photos() {
     }
     setUploading(null)
     if (ok) toast(`${ok} foto${ok === 1 ? '' : "'s"} geplaatst 📸`)
+    if (queued) toast(`${queued} foto${queued === 1 ? '' : "'s"} bewaard, ${queued === 1 ? 'wordt' : 'worden'} geplaatst zodra je bereik hebt 📶`)
     if (fileRef.current) fileRef.current.value = ''
   }
 
