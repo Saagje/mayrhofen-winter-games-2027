@@ -22,7 +22,7 @@ export default function Wrapped() {
   const [who, setWho] = useState(pid)
   const person = byId.get(who)
   const data = useLive([], async () => {
-    const [ski, results, rounds, cats, mq, mt, quotes, qlikes, photos, plikes, drinks, fines, marks, bwins, duels, subs, dumb] = await Promise.all([
+    const [ski, results, rounds, cats, mq, mt, quotes, qlikes, photos, plikes, drinks, fines, marks, bwins, duels, subs, dumb, falls] = await Promise.all([
       q(supabase.from('ski_stats').select('*')),
       q(supabase.from('round_results').select('*')),
       q(supabase.from('vote_rounds').select('id,status').eq('status', 'gepubliceerd')),
@@ -40,12 +40,13 @@ export default function Wrapped() {
       q(supabase.from('duels').select('*').eq('status', 'afgerond')),
       q(supabase.from('challenge_submissions').select('participant_id,status').eq('status', 'goedgekeurd')),
       q(supabase.from('dumb_things').select('participant_id')),
+      q(supabase.from('falls').select('participant_id,kind')),
     ])
     const pub = new Set((rounds as VoteRound[]).map((r) => r.id))
     return {
       ski: ski as SkiStat[], results: (results as RoundResult[]).filter((r) => pub.has(r.round_id)), cats: new Map((cats as VoteCategory[]).map((c) => [c.id, c])),
       mq: new Map((mq as MorningQuestion[]).map((x) => [x.id, x])), mt, quotes: quotes as Quote[], qlikes: qlikes as QuoteLike[], photos: photos as Photo[], plikes: plikes as PhotoLike[],
-      drinks: drinks as Drink[], fines: fines as Fine[], marks: marks as BingoMark[], bwins: bwins as BingoWin[], duels: duels as Duel[], subs: subs as ChallengeSub[], dumb: dumb as DumbThing[],
+      drinks: drinks as Drink[], fines: fines as Fine[], marks: marks as BingoMark[], bwins: bwins as BingoWin[], duels: duels as Duel[], subs: subs as ChallengeSub[], dumb: dumb as DumbThing[], falls: falls as { participant_id: string; kind: string }[],
     }
   })
 
@@ -85,6 +86,7 @@ export default function Wrapped() {
   const myPhotos = d.photos.filter((p) => p.participant_id === who)
   const photoLikes = d.plikes.filter((l) => myPhotos.some((p) => p.id === l.photo_id)).length
   const myDrinks = d.drinks.filter((x) => x.participant_id === who)
+  const myFalls = d.falls.filter((x) => x.participant_id === who)
   const favDrink = DRINKS.map((x) => ({ ...x, n: myDrinks.filter((y) => y.kind === x.kind).length })).sort((a, b) => b.n - a.n)[0]
   const myFines = d.fines.filter((f) => f.participant_id === who)
   const fineTotal = myFines.reduce((a, f) => a + f.amount_cents, 0)
@@ -103,6 +105,7 @@ export default function Wrapped() {
     ...(morning ? [{ emoji: '☀️', title: 'Jouw ochtendvraag', big: d.mq.get(morning.question_id)?.question ?? '', sub: `${morning.votes}× op jou gestemd`, color: 'from-gold to-orange-600' }] : []),
     ...(quotesBy[0] ? [{ emoji: '💬', title: 'Jouw beste uitspraak', big: `“${quotesBy[0].x.quote}”`, sub: `❤ ${quotesBy[0].n} · ${quotesBy.length} uitspraken in het boekje`, color: 'from-indigo-600 to-purple-700' }] : []),
     ...(myPhotos.length ? [{ emoji: '📸', title: "Foto's", big: `${myPhotos.length}`, sub: `${photoLikes} likes ontvangen`, color: 'from-pink-500 to-orange-500' }] : []),
+    ...(myFalls.length ? [{ emoji: '🤸', title: 'Gevallen', big: `${myFalls.length}×`, sub: `waarvan ${myFalls.filter((x) => x.kind === 'spectaculair').length} spectaculair 💥`, color: 'from-sky-500 to-indigo-700' }] : []),
     ...(myDrinks.length ? [{ emoji: favDrink.emoji, title: 'Drankjes', big: `${myDrinks.length}`, sub: `Favoriet: ${favDrink.label.toLowerCase()} (${favDrink.n}×)`, color: 'from-amber-500 to-orange-700' }] : []),
     ...(bingoMarks ? [{ emoji: '🎱', title: 'Bingo', big: `${bingoMarks}/16`, sub: bingoWin ? (bingoWin.kind === 'kaart' ? 'Volle kaart!' : 'Bingo gehaald!') : 'Net geen bingo', color: 'from-emerald-500 to-teal-700' }] : []),
     ...(dw + dl ? [{ emoji: '⚔️', title: 'Duels', big: `${dw}W – ${dl}V`, color: 'from-red-500 to-orange-600' }] : []),
@@ -125,6 +128,7 @@ export default function Wrapped() {
   const topQuote = d.quotes.map((x) => ({ x, n: d.qlikes.filter((l) => l.quote_id === x.id).length })).sort((a, b) => b.n - a.n)[0]
   const topPhoto = topBy((id) => d.photos.filter((p) => p.participant_id === id).length)
   const topDrinks = topBy((id) => d.drinks.filter((x) => x.participant_id === id).length)
+  const topFalls = topBy((id) => d.falls.filter((x) => x.participant_id === id).length)
   const gFines = d.fines.reduce((a, f) => a + f.amount_cents, 0)
   const topFines = topBy((id) => d.fines.filter((f) => f.participant_id === id).reduce((a, f) => a + f.amount_cents, 0))
   const topDuel = topBy((id) => d.duels.filter((x) => x.winner_id === id).length)
@@ -138,6 +142,7 @@ export default function Wrapped() {
     ...(topKm ? [{ emoji: '🚀', title: 'Kilometerkoning', big: topKm.p.name, sub: `${num(topKm.v, 0)} km`, color: 'from-blue-600 to-indigo-700' }] : []),
     ...(topQuote && topQuote.n > 0 ? [{ emoji: '💬', title: 'Uitspraak van de week', big: `“${topQuote.x.quote}”`, sub: `${nameOf(topQuote.x.speaker_id)} · ❤ ${topQuote.n}`, color: 'from-indigo-600 to-purple-700' }] : []),
     ...(d.photos.length ? [{ emoji: '📸', title: "Foto's", big: `${d.photos.length}`, sub: topPhoto ? `Meeste foto's: ${topPhoto.p.name} (${topPhoto.v})` : undefined, color: 'from-pink-500 to-orange-500' }] : []),
+    ...(d.falls.length ? [{ emoji: '🤸', title: 'Vallen', big: `${d.falls.length}`, sub: topFalls ? `Valkoning(in): ${topFalls.p.name} (${topFalls.v})` : undefined, color: 'from-sky-500 to-indigo-700' }] : []),
     ...(d.drinks.length ? [{ emoji: '🍻', title: 'Drankjes', big: `${d.drinks.length}`, sub: topDrinks ? `Drankkoning(in): ${topDrinks.p.name} (${topDrinks.v})` : undefined, color: 'from-amber-500 to-orange-700' }] : []),
     ...(d.duels.length ? [{ emoji: '⚔️', title: 'Duels', big: `${d.duels.length}`, sub: topDuel ? `Duelkampioen: ${topDuel.p.name} (${topDuel.v} gewonnen)` : undefined, color: 'from-red-500 to-orange-600' }] : []),
     ...(firstBingo ? [{ emoji: '🎱', title: 'Eerste bingo', big: nameOf(firstBingo.participant_id), sub: firstCard ? `Eerste volle kaart: ${nameOf(firstCard.participant_id)}` : undefined, color: 'from-emerald-500 to-teal-700' }] : []),

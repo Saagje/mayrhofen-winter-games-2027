@@ -36,6 +36,7 @@ const Duos = lazy(() => import('./pages/Duos'))
 const Schedule = lazy(() => import('./pages/Schedule'))
 const Packing = lazy(() => import('./pages/Packing'))
 const Survey = lazy(() => import('./pages/Survey'))
+const Falls = lazy(() => import('./pages/Falls'))
 
 function Gate() {
   const { ready, meId, me, loadError, logout } = useApp()
@@ -97,6 +98,7 @@ function Gate() {
           <Route path="programma" element={<Schedule />} />
           <Route path="paklijst" element={<Packing />} />
           <Route path="enquete" element={<Survey />} />
+          <Route path="valmeter" element={<Falls />} />
           <Route path="beheer" element={<Admin />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

@@ -32,7 +32,7 @@ export default function Finale() {
   const { settings, me, participants, ledger, today, byId } = useApp()
   const [step, setStep] = useState(0)
   const data = useLive(['ski_stats', 'round_results', 'photos', 'photo_likes', 'vote_rounds'], async () => {
-    const [ski, results, rounds, cats, photos, likes, quotes, qlikes, dumb, dumbRes, drinks, fines, bwins, duels, subs, mq, mt] = await Promise.all([
+    const [ski, results, rounds, cats, photos, likes, quotes, qlikes, dumb, dumbRes, drinks, fines, bwins, duels, subs, mq, mt, falls] = await Promise.all([
       q(supabase.from('ski_stats').select('*')),
       q(supabase.from('round_results').select('*')),
       q(supabase.from('vote_rounds').select('*').eq('status', 'gepubliceerd')),
@@ -50,11 +50,12 @@ export default function Finale() {
       q(supabase.from('challenge_submissions').select('participant_id').eq('status', 'goedgekeurd')),
       q(supabase.from('morning_questions').select('*').order('sort')),
       rpc<MorningTotal[]>('morning_totals').catch(() => [] as MorningTotal[]),
+      q(supabase.from('falls').select('participant_id')),
     ])
     const pub = new Set((rounds as VoteRound[]).map((r) => r.id))
     return { rounds: rounds as VoteRound[], allResults: results as RoundResult[], ski: ski as SkiStat[], results: (results as RoundResult[]).filter((r) => pub.has(r.round_id)), cats: cats as VoteCategory[], photos: photos as Photo[], likes: likes as PhotoLike[], quotes: quotes as Quote[], qlikes: qlikes as QuoteLike[], dumb: dumb as DumbThing[], dumbRes,
       drinks: drinks as { participant_id: string }[], fines: fines as { participant_id: string; amount_cents: number }[], bwins: bwins as BingoWin[],
-      duels: duels as Duel[], subs: subs as { participant_id: string }[], mq: mq as MorningQuestion[], mt }
+      duels: duels as Duel[], subs: subs as { participant_id: string }[], mq: mq as MorningQuestion[], mt, falls: falls as { participant_id: string }[] }
   })
 
   const allowed = settings?.finale_active || me?.is_admin
@@ -165,10 +166,12 @@ export default function Finale() {
   const finesTop = countBy(d.fines, (r) => r.amount_cents)
   const potTotal = d.fines.reduce((a, f) => a + f.amount_cents, 0)
   const drinkTop = countBy(d.drinks)
+  const fallTop = countBy(d.falls)
   const subTop = countBy(d.subs)
   const bingoFirst = d.bwins.find((w) => w.kind === 'kaart') ?? d.bwins.find((w) => w.kind === 'rij')
   const titles = [
     drinkTop && { e: '🍺', t: 'Drankkoning', ids: drinkTop.ids, v: `${drinkTop.n} drankjes` },
+    fallTop && { e: '🤸', t: 'Valkoning', ids: fallTop.ids, v: `${fallTop.n} keer gevallen` },
     duelWins && { e: '⚔️', t: 'Duelkampioen', ids: duelWins.ids, v: `${duelWins.n} gewonnen` },
     subTop && { e: '🎯', t: 'Opdrachtenkoning', ids: subTop.ids, v: `${subTop.n} opdrachten` },
     bingoFirst && { e: '🎱', t: bingoFirst.kind === 'kaart' ? 'Eerste volle bingokaart' : 'Eerste bingo', ids: [bingoFirst.participant_id], v: '' },

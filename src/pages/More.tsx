@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CalendarClock, Backpack, ClipboardCheck, Info as InfoIcon, MountainSnow as Snow, Map as MapIcon, Medal, Disc3, Grid3x3, Swords, Beer, Sparkles, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
+import { PersonStanding, CalendarClock, Backpack, ClipboardCheck, Info as InfoIcon, MountainSnow as Snow, Map as MapIcon, Medal, Disc3, Grid3x3, Swords, Beer, Sparkles, MessageSquareQuote, Frown, MountainSnow, CircleHelp, Wallet, UserRound, ShieldCheck, PartyPopper, ChevronRight, LogOut, Share2 } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { Avatar, PageHeader, toast } from '../components/ui'
 import { PushToggle } from '../components/PushToggle'
@@ -20,6 +20,7 @@ export default function More() {
     { to: '/prestaties', icon: Medal, label: 'Prestaties', sub: 'Verdien badges' },
     { to: '/duels', icon: Swords, label: 'Duels', sub: 'Daag iemand uit' },
     { to: '/drankjes', icon: Beer, label: 'Drankjesteller', sub: 'Wie wordt de drankkoning?' },
+    { to: '/valmeter', icon: PersonStanding, label: 'Valmeter', sub: 'Wie gaat het vaakst onderuit?' },
     { to: '/uitspraken', icon: MessageSquareQuote, label: 'Quote van de Piste', sub: 'Het gouden boekje met uitspraken' },
     { to: '/domme-dingen', icon: Frown, label: 'Domme dingen', sub: settings?.dumb_voting === 'open' ? 'Stemming is open!' : 'De lijst der schande' },
     { to: '/ski', icon: MountainSnow, label: 'Mijn kilometers', sub: 'Je skidag invullen en dag-/weekklassementen' },

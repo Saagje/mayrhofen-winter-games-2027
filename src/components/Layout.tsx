@@ -14,7 +14,7 @@ const items = [
   { to: '/meer', label: 'Meer', icon: Ellipsis },
 ]
 
-const moreRoutes = ['/meer', '/programma', '/paklijst', '/enquete', '/ochtend', '/uitspraken', '/domme-dingen', '/bingo', '/opdrachten', '/duels', '/drankjes', '/boetepot', '/wrapped', '/info', '/pistes', '/kaart', '/prestaties', '/rad', '/duos', '/ski', '/voorspellingen', '/uitgaven', '/profiel', '/beheer']
+const moreRoutes = ['/meer', '/programma', '/paklijst', '/enquete', '/valmeter', '/ochtend', '/uitspraken', '/domme-dingen', '/bingo', '/opdrachten', '/duels', '/drankjes', '/boetepot', '/wrapped', '/info', '/pistes', '/kaart', '/prestaties', '/rad', '/duos', '/ski', '/voorspellingen', '/uitgaven', '/profiel', '/beheer']
 
 import { applyUpdateIfPending } from '../lib/updater'
 import { Intro } from './Intro'

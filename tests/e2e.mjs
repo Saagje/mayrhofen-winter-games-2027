@@ -443,8 +443,15 @@ ok(!(await u2.c.from('packing_checks').insert({ participant_id: u2.id, item_id: 
 ok((await u3.c.from('packing_checks').select('*')).data.length === 0, 'Vinkjes zijn privé')
 ok(!!(await u2.c.from('packing_items').insert({ text: 'Hack' })).error, 'Alleen beheer wijzigt paklijst')
 
+// Valmeter
+ok(!(await u2.c.from('falls').insert({ participant_id: u2.id, kind: 'spectaculair' })).error, 'Val invullen')
+ok(!!(await u2.c.from('falls').insert({ participant_id: u2.id })).error, 'Max. 1 val per 30 seconden')
+ok(!!(await u2.c.from('falls').insert({ participant_id: u3.id })).error, 'Niet voor een ander invullen')
+ok(sql(`select count(*) from public.activity where kind = 'val'`) === '1', 'Spectaculaire val in de feed')
+
 const wipe = await admin.c.rpc('admin_clear_game_data')
 ok(!wipe.error, `Alle spelgegevens wissen werkt ${wipe.error?.message ?? ''}`)
+ok(sql(`select count(*) from public.falls`) === '0', 'Wissen haalt ook vallen weg')
 
 console.log(fails ? `\n${fails} test(s) mislukt` : '\nAlle tests geslaagd')
 process.exit(fails ? 1 : 0)
