@@ -10,10 +10,10 @@ const URL =
 const TOP_M = 2000
 const URL_TOP =
   'https://api.open-meteo.com/v1/forecast?latitude=47.1667&longitude=11.8667&elevation=' + TOP_M +
-  '&current=temperature_2m,snow_depth&hourly=snowfall&forecast_hours=24&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FVienna&forecast_days=14'
-const CACHE = 'mwg-weer14sneeuw'
+  '&current=temperature_2m,snow_depth&hourly=snowfall&forecast_hours=24&daily=temperature_2m_max,temperature_2m_min,snowfall_sum&timezone=Europe%2FVienna&forecast_days=14'
+const CACHE = 'mwg-weer14sneeuw2'
 
-type Top = { current: { temperature_2m: number; snow_depth?: number }; hourly?: { snowfall: number[] }; daily: { temperature_2m_max: number[]; temperature_2m_min: number[] } }
+type Top = { current: { temperature_2m: number; snow_depth?: number }; hourly?: { snowfall: number[] }; daily: { temperature_2m_max: number[]; temperature_2m_min: number[]; snowfall_sum?: number[] } }
 type W = {
   top?: Top
   current: { temperature_2m: number; apparent_temperature: number; weather_code: number; time: string }
@@ -102,11 +102,15 @@ export function Weather() {
             <p className="text-xs font-semibold">{t(w.daily.temperature_2m_max[i])}</p>
             <p className="text-[11px] text-white/50">{t(w.daily.temperature_2m_min[i])}</p>
             {w.top && <p className="mt-1 border-t border-white/10 pt-1 text-[10px] text-ice-200">⛰️ {t(w.top.daily.temperature_2m_max[i])} / {t(w.top.daily.temperature_2m_min[i])}</p>}
-            {w.daily.snowfall_sum[i] > 0 && <p className="text-[10px] text-ice-300">{Math.round(w.daily.snowfall_sum[i])} cm</p>}
+            {(() => {
+              // Sneeuw op de berg (2000 m); in het dal valt het vaak als regen.
+              const cm = Math.round(w.top?.daily.snowfall_sum?.[i] ?? w.daily.snowfall_sum[i] ?? 0)
+              return cm > 0 ? <p className="text-[10px] font-semibold text-ice-200">❄️ {cm} cm</p> : <p className="text-[10px] text-white/25">–</p>
+            })()}
           </div>
         ))}
       </div>
-      <p className="mt-2 text-center text-[10px] text-white/40">Dal (630 m) en ⛰️ top ({TOP_M} m) · sneeuw is een schatting van het weermodel · swipe voor 14 dagen →</p>
+      <p className="mt-2 text-center text-[10px] text-white/40">Icoon en bovenste temperaturen: dal (630 m) · ⛰️ en ❄️: berg ({TOP_M} m) · sneeuw is een schatting van het weermodel · swipe voor 14 dagen →</p>
     </div>
   )
 }
