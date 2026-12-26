@@ -47,8 +47,13 @@ export default async function handler(req, res) {
   try {
     const out = { made_at: new Date().toISOString(), tables: {} }
     const names = await tables()
-    const dumps = await Promise.all(names.map((t) => dump(t)))
-    names.forEach((t, i) => (out.tables[t] = dumps[i]))
+    const dumps = await Promise.allSettled(names.map((t) => dump(t)))
+    const skipped = []
+    names.forEach((t, i) => {
+      if (dumps[i].status === 'fulfilled') out.tables[t] = dumps[i].value
+      else skipped.push(`${t}: ${String(dumps[i].reason?.message ?? dumps[i].reason).slice(0, 120)}`)
+    })
+    out.skipped = skipped
     const day = new Date().toISOString().slice(0, 10)
     const body = gzipSync(Buffer.from(JSON.stringify(out)))
     const up = await fetch(`${URL}/storage/v1/object/backups/${day}.json.gz`, {
@@ -63,7 +68,7 @@ export default async function handler(req, res) {
     const cutoff = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString().slice(0, 10)
     const old = files.map((f) => f.name).filter((n) => n.slice(0, 10) < cutoff)
     if (old.length) await fetch(`${URL}/storage/v1/object/backups`, { method: 'DELETE', headers: h({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: old }) })
-    await log({ status: 'ok', detail: `${day}.json.gz, ${body.length} bytes, ${names.length} tabellen` }, runId)
+    await log({ status: skipped.length ? 'deels' : 'ok', detail: `${day}.json.gz, ${body.length} bytes, ${names.length - skipped.length}/${names.length} tabellen${skipped.length ? `; overgeslagen: ${skipped.join(' | ')}` : ''}` }, runId)
     res.status(200).json({ ok: true, file: `${day}.json.gz`, bytes: body.length, tables: Object.keys(out.tables).length, removed: old.length })
   } catch (e) {
     await log({ status: 'fout', detail: String(e.message ?? e).slice(0, 1000) }, runId)
