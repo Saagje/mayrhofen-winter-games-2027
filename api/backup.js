@@ -12,7 +12,7 @@ async function tables() {
   const r = await fetch(`${URL}/rest/v1/`, { headers: h({ Accept: 'application/openapi+json' }) })
   if (!r.ok) throw new Error(`tabellenlijst: ${r.status}`)
   const spec = await r.json()
-  return Object.keys(spec.definitions ?? {}).filter((t) => t !== 'points_ledger')
+  return Object.keys(spec.definitions ?? {}).filter((t) => !['points_ledger', 'backup_runs'].includes(t))
 }
 
 async function dump(table) {
@@ -27,12 +27,28 @@ async function dump(table) {
   return rows
 }
 
+async function log(row, id) {
+  try {
+    const r = await fetch(`${URL}/rest/v1/backup_runs${id ? `?id=eq.${id}` : ''}`, {
+      method: id ? 'PATCH' : 'POST',
+      headers: h({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
+      body: JSON.stringify(row),
+    })
+    return (await r.json())?.[0]?.id
+  } catch {
+    return null
+  }
+}
+
 export default async function handler(req, res) {
   if (req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ error: 'niet toegestaan' })
   if (!URL || !KEY) return res.status(500).json({ error: 'configuratie ontbreekt' })
+  const runId = await log({ status: 'bezig' })
   try {
     const out = { made_at: new Date().toISOString(), tables: {} }
-    for (const t of await tables()) out.tables[t] = await dump(t)
+    const names = await tables()
+    const dumps = await Promise.all(names.map((t) => dump(t)))
+    names.forEach((t, i) => (out.tables[t] = dumps[i]))
     const day = new Date().toISOString().slice(0, 10)
     const body = gzipSync(Buffer.from(JSON.stringify(out)))
     const up = await fetch(`${URL}/storage/v1/object/backups/${day}.json.gz`, {
@@ -47,8 +63,10 @@ export default async function handler(req, res) {
     const cutoff = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString().slice(0, 10)
     const old = files.map((f) => f.name).filter((n) => n.slice(0, 10) < cutoff)
     if (old.length) await fetch(`${URL}/storage/v1/object/backups`, { method: 'DELETE', headers: h({ 'Content-Type': 'application/json' }), body: JSON.stringify({ prefixes: old }) })
+    await log({ status: 'ok', detail: `${day}.json.gz, ${body.length} bytes, ${names.length} tabellen` }, runId)
     res.status(200).json({ ok: true, file: `${day}.json.gz`, bytes: body.length, tables: Object.keys(out.tables).length, removed: old.length })
   } catch (e) {
+    await log({ status: 'fout', detail: String(e.message ?? e).slice(0, 1000) }, runId)
     res.status(500).json({ ok: false, error: String(e.message ?? e) })
   }
 }
