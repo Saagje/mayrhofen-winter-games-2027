@@ -288,10 +288,14 @@ ok(JSON.stringify(card2b.data) === JSON.stringify(card2.data), 'Kaart blijft het
 const card3 = (await u3.c.rpc('my_bingo_card')).data
 const foreign = card3.find((x) => !card2.data.includes(x)) ?? null
 if (foreign) ok((await u2.c.rpc('toggle_bingo', { p_item: foreign })).data?.ok === false, 'Vakje van andermans kaart afstrepen geweigerd')
+const bph = (await u2.c.from('photos').insert({ participant_id: u2.id, path: `${u2.id}/bingo.jpg`, thumb_path: `${u2.id}/bingo_t.jpg`, day: '2027-01-10' }).select().single()).data
+ok((await u2.c.rpc('toggle_bingo', { p_item: card2.data[0] })).data?.ok === false, 'Afstrepen zonder foto geweigerd')
+const oph = (await u3.c.from('photos').insert({ participant_id: u3.id, path: `${u3.id}/b.jpg`, thumb_path: `${u3.id}/b_t.jpg`, day: '2027-01-10' }).select().single()).data
+ok((await u2.c.rpc('toggle_bingo', { p_item: card2.data[0], p_photo: oph?.id })).data?.ok === false, 'Afstrepen met andermans foto geweigerd')
 let lastB
-for (const i of [0, 1, 2]) lastB = (await u2.c.rpc('toggle_bingo', { p_item: card2.data[i] })).data
+for (const i of [0, 1, 2]) lastB = (await u2.c.rpc('toggle_bingo', { p_item: card2.data[i], p_photo: bph?.id })).data
 ok(lastB?.ok && lastB.line === false, 'Drie vakjes: nog geen bingo')
-lastB = (await u2.c.rpc('toggle_bingo', { p_item: card2.data[3] })).data
+lastB = (await u2.c.rpc('toggle_bingo', { p_item: card2.data[3], p_photo: bph?.id })).data
 ok(lastB?.line === true, 'Volle rij = bingo')
 const bl = (await u2.c.from('points_ledger').select('*').eq('source', 'bingo').eq('participant_id', u2.id)).data
 ok(bl.length === 1 && bl[0].points === 5, `Bingo levert 5 punten op (${bl[0]?.points})`)
@@ -344,6 +348,7 @@ ok((await u2.c.rpc('admin_make_daily_duels', { p_day: todayV })).data?.ok === fa
 // 18. Drankjes en boetes
 ok(!(await u2.c.from('drinks').insert({ participant_id: u2.id, kind: 'bier' })).error, 'Drankje tellen')
 ok(!!(await u2.c.from('drinks').insert({ participant_id: u3.id, kind: 'bier' })).error, 'Drankje voor ander tellen geweigerd')
+ok(!(await u2.c.from('drinks').insert({ participant_id: u2.id, kind: 'bier' })).error, 'Direct nog een drankje kan (geen wachttijd)')
 const fn = await u2.c.from('fines').insert({ participant_id: u3.id, reason: 'Te laat bij de lift', amount_cents: 200, created_by: u2.id }).select().single()
 ok(!fn.error, 'Boete uitdelen')
 const fnPaid = await u3.c.from('fines').update({ paid: true }).eq('id', fn.data.id).select()

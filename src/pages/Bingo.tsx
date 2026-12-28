@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
 import { Grid3x3 } from 'lucide-react'
 import { useApp } from '../lib/app'
@@ -7,6 +7,8 @@ import { supabase, q, rpc, errMsg } from '../lib/supabase'
 import type { BingoCard, BingoItem, BingoMark, BingoWin } from '../lib/types'
 import { Avatar, ErrorBox, Modal, PageHeader, Spinner, Tabs, medalFor, toast } from '../components/ui'
 import { formatDay, formatTime } from '../lib/time'
+import { uploadPhoto } from '../lib/uploadPhoto'
+import { useSignedUrls } from '../hooks/useSignedUrls'
 
 const LINES = [
   [0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15],
@@ -27,6 +29,9 @@ export default function Bingo() {
   const [cardError, setCardError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [view, setView] = useState<string | null>(null)
+  const [proof, setProof] = useState<{ pid: string; item: string } | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const pending = useRef<string | null>(null)
 
   const data = useLive(['bingo_items', 'bingo_cards', 'bingo_marks', 'bingo_wins'], async () => {
     const [items, cards, marks, wins] = await Promise.all([
@@ -35,13 +40,16 @@ export default function Bingo() {
       q(supabase.from('bingo_marks').select('*')),
       q(supabase.from('bingo_wins').select('*').order('achieved_at')),
     ])
-    return { items: new Map((items as BingoItem[]).map((i) => [i.id, i])), cards: cards as BingoCard[], marks: marks as BingoMark[], wins: wins as BingoWin[] }
+    const ids = (marks as BingoMark[]).map((m) => m.photo_id).filter(Boolean) as string[]
+    const photos = ids.length ? ((await q(supabase.from('photos').select('id,path,thumb_path').in('id', ids))) as { id: string; path: string; thumb_path: string }[]) : []
+    return { items: new Map((items as BingoItem[]).map((i) => [i.id, i])), cards: cards as BingoCard[], marks: marks as BingoMark[], wins: wins as BingoWin[], photos: new Map(photos.map((p) => [p.id, p])) }
   })
 
   useEffect(() => {
     rpc<string[]>('my_bingo_card').then(setMyCard).catch((e) => setCardError(errMsg(e)))
   }, [])
 
+  const thumbs = useSignedUrls(data.data ? [...data.data.photos.values()].flatMap((p) => [p.thumb_path, p.path]) : [])
   if (!data.data) return <Spinner />
   const d = data.data
   const running = !!settings && today >= settings.trip_start && today <= settings.trip_end
@@ -50,11 +58,46 @@ export default function Bingo() {
   const card = myCard ?? d.cards.find((c) => c.participant_id === meId)?.items ?? null
   const mine = marksOf(meId ?? '')
 
-  async function toggle(id: string) {
+  const photoOf = (pid: string, item: string) => {
+    const m = d.marks.find((x) => x.participant_id === pid && x.item_id === item)
+    return m?.photo_id ? d.photos.get(m.photo_id) ?? null : null
+  }
+  const thumbsFor = (pid: string) => {
+    const out = new Map<string, string>()
+    d.marks.filter((m) => m.participant_id === pid && m.photo_id).forEach((m) => {
+      const p = d.photos.get(m.photo_id!)
+      if (p && thumbs[p.thumb_path]) out.set(m.item_id, thumbs[p.thumb_path])
+    })
+    return out
+  }
+
+  // Tik op een open vakje: camera gaat open, foto is het bewijs. Tik op een afgestreept vakje: bewijs bekijken.
+  function tap(id: string) {
+    if (mine.has(id)) return setProof({ pid: meId!, item: id })
     if (!canMark) return toast(`Afstrepen kan vanaf ${settings ? formatDay(settings.trip_start) : 'de eerste vakantiedag'}.`, 'err')
+    pending.current = id
+    fileRef.current?.click()
+  }
+  async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    const id = pending.current
+    if (!file || !id || !meId) return
     setBusy(id)
     try {
-      const r = await rpc<{ marked: boolean; line?: boolean; full?: boolean }>('toggle_bingo', { p_item: id })
+      const photoId = await uploadPhoto(file, meId, today, `🎱 Bingo: ${d.items.get(id)?.text ?? ''}`)
+      await toggle(id, photoId)
+    } catch (err) {
+      toast(errMsg(err), 'err')
+      setBusy(null)
+    }
+  }
+
+  async function toggle(id: string, photoId?: string) {
+    setBusy(id)
+    try {
+      const r = await rpc<{ marked: boolean; line?: boolean; full?: boolean }>('toggle_bingo', { p_item: id, ...(photoId ? { p_photo: photoId } : {}) })
+      if (r.marked) toast('Afgestreept met bewijs 📸')
       const hadLine = d.wins.some((w) => w.participant_id === meId && w.kind === 'rij')
       const hadFull = d.wins.some((w) => w.participant_id === meId && w.kind === 'kaart')
       if (r.full && !hadFull) {
@@ -89,11 +132,12 @@ export default function Bingo() {
           {cardError && <ErrorBox error={cardError} />}
           <div className="mb-3 rounded-2xl bg-orange-500/10 p-3 text-sm text-white/80">
             <p className="mb-1 font-semibold text-white">Hoe werkt het? 👀</p>
-            <p>Dit is een <b>zien-gebeuren-bingo</b>: je hoeft de dingen niet zelf te doen. Zie je iets van jouw kaart gebeuren bij iemand uit de groep (of bij jezelf)? Tik op het vakje om het af te strepen.</p>
+            <p>Dit is een <b>zien-gebeuren-bingo</b>: je hoeft de dingen niet zelf te doen. Zie je iets van jouw kaart gebeuren bij iemand uit de groep (of bij jezelf)? Tik op het vakje: je camera gaat open en je maakt een foto als bewijs. Die foto komt ook bij de foto's.</p>
             <p className="mt-1">Iedereen heeft een eigen kaart met 16 van de 30 mogelijke vakjes, dus jouw kaart is anders dan die van de rest.</p>
           </div>
           {!running && <p className="mb-3 rounded-2xl bg-white/5 p-3 text-sm text-white/70">Dit is jouw persoonlijke kaart. Afstrepen kan tijdens de vakantie{settings ? ` (${formatDay(settings.trip_start)} t/m ${formatDay(settings.trip_end)})` : ''}.{me?.is_admin && ' Als beheerder kun je nu al testen.'}</p>}
-          {card && <BingoGrid items={card} lookup={d.items} marked={mine} onTap={toggle} busy={busy} />}
+          {card && <BingoGrid items={card} lookup={d.items} marked={mine} onTap={tap} busy={busy} thumbs={thumbsFor(meId ?? '')} />}
+          <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPhoto} />
           <div className="card mt-4 p-4 text-sm text-white/70">
             <p className="mb-1 font-semibold text-white">Punten</p>
             <p>Volle rij (horizontaal, verticaal of diagonaal): de eerste krijgt <b className="text-orange-400">5</b>, de tweede 3 en de derde 1 punt.</p>
@@ -135,14 +179,26 @@ export default function Bingo() {
 
       {viewCard && (
         <Modal open onClose={() => setView(null)} title={`Kaart van ${byId.get(viewCard.participant_id)?.name}`}>
-          <BingoGrid items={viewCard.items} lookup={d.items} marked={marksOf(viewCard.participant_id)} />
+          <BingoGrid items={viewCard.items} lookup={d.items} marked={marksOf(viewCard.participant_id)} thumbs={thumbsFor(viewCard.participant_id)} onTap={(item) => marksOf(viewCard.participant_id).has(item) && setProof({ pid: viewCard.participant_id, item })} />
+          <p className="mt-2 text-center text-xs text-white/50">Tik op een afgestreept vakje voor het bewijs.</p>
         </Modal>
       )}
+      {proof && (() => {
+        const ph = photoOf(proof.pid, proof.item)
+        const own = proof.pid === meId
+        return (
+          <Modal open onClose={() => setProof(null)} title={d.items.get(proof.item)?.text ?? 'Bewijs'}>
+            {ph && thumbs[ph.path] ? <img src={thumbs[ph.path]} className="w-full rounded-2xl" alt="Bewijs" /> : <p className="text-sm text-white/60">{ph ? 'Foto laden…' : 'Afgestreept voordat er een bewijsfoto nodig was.'}</p>}
+            <p className="mt-2 text-xs text-white/50">{byId.get(proof.pid)?.name}</p>
+            {own && <button className="btn mt-3 w-full bg-white/10" onClick={async () => { setProof(null); await toggle(proof.item) }}>Afstreping ongedaan maken</button>}
+          </Modal>
+        )
+      })()}
     </div>
   )
 }
 
-function BingoGrid({ items, lookup, marked, onTap, busy }: { items: string[]; lookup: Map<string, BingoItem>; marked: Set<string>; onTap?: (id: string) => void; busy?: string | null }) {
+function BingoGrid({ items, lookup, marked, onTap, busy, thumbs }: { items: string[]; lookup: Map<string, BingoItem>; marked: Set<string>; onTap?: (id: string) => void; busy?: string | null; thumbs?: Map<string, string> }) {
   const inLine = lineCells(items, marked)
   return (
     <div className="grid grid-cols-4 gap-1.5">
@@ -157,7 +213,8 @@ function BingoGrid({ items, lookup, marked, onTap, busy }: { items: string[]; lo
               inLine.has(i) ? 'bg-gradient-to-br from-gold to-orange-500 text-navy-900' : on ? 'bg-orange-500 text-white' : 'border border-white/10 bg-white/5 text-white/85'
             }`}
           >
-            {lookup.get(id)?.text ?? '?'}
+            {on && thumbs?.get(id) && <img src={thumbs.get(id)} alt="" className="absolute inset-0 h-full w-full rounded-2xl object-cover opacity-45" />}
+            <span className="relative">{busy === id ? '📸…' : lookup.get(id)?.text ?? '?'}</span>
             {on && <span className="absolute right-1 top-0.5 text-xs">✓</span>}
           </button>
         )

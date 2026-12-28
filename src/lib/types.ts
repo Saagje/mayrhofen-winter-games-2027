@@ -80,7 +80,7 @@ export type DumbThing = { id: string; description: string; participant_id: strin
 
 export type BingoItem = { id: string; text: string; active: boolean }
 export type BingoCard = { participant_id: string; items: string[] }
-export type BingoMark = { participant_id: string; item_id: string; marked_at: string }
+export type BingoMark = { participant_id: string; item_id: string; marked_at: string; photo_id?: string | null }
 export type BingoWin = { participant_id: string; kind: 'rij' | 'kaart'; achieved_at: string }
 export type Challenge = { id: string; day: string; title: string; description: string | null; points: number }
 export type ChallengeSub = { id: string; challenge_id: string; participant_id: string; photo_id: string | null; note: string | null; status: 'ingediend' | 'goedgekeurd' | 'afgekeurd'; created_at: string }

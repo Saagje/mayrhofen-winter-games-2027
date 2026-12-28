@@ -69,7 +69,13 @@ export function Weather() {
   const [vl, setVl] = useState('')
   const [src, setSrc] = useState('Bergfex')
   const rep = settings?.snow_reported_at ? new Date(settings.snow_reported_at) : null
-  const official = settings?.snow_mountain_cm != null && rep && Date.now() - rep.getTime() < 72 * 3600_000
+  const official = settings?.snow_mountain_cm != null && rep && Date.now() - rep.getTime() < 24 * 3600_000
+  const [station, setStation] = useState<{ station: string; altitude: number | null; hs: number; change24: number | null; measuredAt: string } | null>(null)
+  useEffect(() => {
+    fetch('/api/snow').then((r) => (r.ok ? r.json() : null)).then((d) => d?.hs != null && setStation(d)).catch(() => {})
+  }, [])
+  const stationOk = station && Date.now() - new Date(station.measuredAt).getTime() < 48 * 3600_000
+  const stationLabel = station ? new Date(station.measuredAt).toLocaleString('nl-NL', { timeZone: 'Europe/Vienna', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
   const reportedLabel = rep ? rep.toLocaleString('nl-NL', { timeZone: 'Europe/Vienna', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''
   async function saveSnow() {
     const m = parseInt(mt, 10), v = parseInt(vl || '0', 10)
@@ -108,6 +114,12 @@ export function Weather() {
                 <p className="h-display text-2xl">{settings!.snow_mountain_cm} / {settings!.snow_valley_cm ?? 0} cm</p>
                 <p className="text-[10px] text-white/45">{settings!.snow_source || 'Skigebied'} · {reportedLabel}</p>
               </button>
+            ) : stationOk ? (
+              <button className="rounded-2xl bg-ice-400/10 px-3 py-2" onClick={() => isAdmin && setEditing(true)}>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-ice-300">❄️ Sneeuw berg (gemeten)</p>
+                <p className="h-display text-2xl">{station!.hs} cm</p>
+                <p className="text-[10px] text-white/45">{station!.station}{station!.altitude ? ` ${Math.round(station!.altitude)} m` : ''} · {stationLabel}</p>
+              </button>
             ) : (
               <button className="rounded-2xl bg-ice-400/10 px-3 py-2" onClick={() => isAdmin && setEditing(true)}>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-ice-300">❄️ Schatting berg</p>
@@ -122,10 +134,10 @@ export function Weather() {
           </div>
         )
       })()}
-      {isAdmin && !editing && <button className="mt-1 w-full text-center text-[11px] text-orange-400" onClick={() => setEditing(true)}>Sneeuwhoogte van het skigebied invullen</button>}
+      {isAdmin && !editing && <button className="mt-1 w-full text-center text-[11px] text-orange-400" onClick={() => setEditing(true)}>Sneeuwhoogte zelf invullen (gaat 24 uur voor)</button>}
       {editing && (
         <div className="mt-2 space-y-2 rounded-2xl bg-white/5 p-3 text-sm">
-          <p className="text-xs text-white/60">Neem berg en dal over uit het sneeuwbericht van het skigebied (bijv. Bergfex). Wordt 72 uur getoond.</p>
+          <p className="text-xs text-white/60">Neem berg en dal over uit het sneeuwbericht van het skigebied (bijv. Bergfex). Gaat 24 uur voor op de automatische meting.</p>
           <div className="grid grid-cols-3 gap-2">
             <input className="input" inputMode="numeric" placeholder="Berg cm" value={mt} onChange={(e) => setMt(e.target.value)} />
             <input className="input" inputMode="numeric" placeholder="Dal cm" value={vl} onChange={(e) => setVl(e.target.value)} />
@@ -151,7 +163,7 @@ export function Weather() {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-center text-[10px] text-white/40">Icoon en bovenste temperaturen: dal (630 m) · ⛰️ en ❄️: berg ({TOP_M} m) · sneeuwval is een schatting van het weermodel · swipe voor 14 dagen →</p>
+      <p className="mt-2 text-center text-[10px] text-white/40">Icoon en bovenste temperaturen: dal (630 m) · ⛰️ en ❄️: berg ({TOP_M} m) · sneeuwhoogte: meetstation Lawinenwarndienst Tirol (CC BY 4.0) · sneeuwval is een schatting van het weermodel · swipe voor 14 dagen →</p>
     </div>
   )
 }
