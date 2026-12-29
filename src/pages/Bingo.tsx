@@ -32,6 +32,8 @@ export default function Bingo() {
   const [proof, setProof] = useState<{ pid: string; item: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const pending = useRef<string | null>(null)
+  const [confirmWipe, setConfirmWipe] = useState(false)
+  const [wiping, setWiping] = useState(false)
 
   const data = useLive(['bingo_items', 'bingo_cards', 'bingo_marks', 'bingo_wins'], async () => {
     const [items, cards, marks, wins] = await Promise.all([
@@ -53,7 +55,7 @@ export default function Bingo() {
   if (!data.data) return <Spinner />
   const d = data.data
   const running = !!settings && today >= settings.trip_start && today <= settings.trip_end
-  const canMark = running || !!me?.is_admin
+  const canMark = running || !!me?.is_admin || !!settings?.bingo_open
   const marksOf = (pid: string) => new Set(d.marks.filter((m) => m.participant_id === pid).map((m) => m.item_id))
   const card = myCard ?? d.cards.find((c) => c.participant_id === meId)?.items ?? null
   const mine = marksOf(meId ?? '')
@@ -90,6 +92,35 @@ export default function Bingo() {
     } catch (err) {
       toast(errMsg(err), 'err')
       setBusy(null)
+    }
+  }
+
+  async function setOpen(open: boolean) {
+    const r = await supabase.from('settings').update({ bingo_open: open }).eq('id', 1)
+    if (r.error) return toast(errMsg(r.error), 'err')
+    toast(open ? 'Bingo staat open voor iedereen' : 'Bingo is weer dicht tot de vakantie')
+  }
+  async function wipe() {
+    setWiping(true)
+    try {
+      const ids = new Set(d.marks.map((m) => m.photo_id).filter(Boolean) as string[])
+      const extra = (await q(supabase.from('photos').select('id,path,thumb_path').like('caption', '🎱 Bingo:%'))) as { id: string; path: string; thumb_path: string }[]
+      const all = new Map([...d.photos.values(), ...extra].map((p) => [p.id, p]))
+      ids.forEach((id) => all.has(id) || all.set(id, { id, path: '', thumb_path: '' }))
+      const files = [...all.values()].flatMap((p) => [p.path, p.thumb_path]).filter(Boolean)
+      if (files.length) await supabase.storage.from('photos').remove(files)
+      if (all.size) {
+        const r = await supabase.from('photos').delete().in('id', [...all.keys()])
+        if (r.error) throw r.error
+      }
+      const res = await rpc<{ marks: number; wins: number }>('admin_reset_bingo', { p_photos: [...all.keys()] })
+      toast(`Bingo gewist: ${res.marks} vakjes, ${all.size} foto's. Weer dicht tot de vakantie.`)
+      setConfirmWipe(false)
+      data.reload()
+    } catch (e) {
+      toast(errMsg(e), 'err')
+    } finally {
+      setWiping(false)
     }
   }
 
@@ -135,9 +166,23 @@ export default function Bingo() {
             <p>Dit is een <b>zien-gebeuren-bingo</b>: je hoeft de dingen niet zelf te doen. Zie je iets van jouw kaart gebeuren bij iemand uit de groep (of bij jezelf)? Tik op het vakje: je camera gaat open en je maakt een foto als bewijs. Die foto komt ook bij de foto's.</p>
             <p className="mt-1">Iedereen heeft een eigen kaart met 16 van de 30 mogelijke vakjes, dus jouw kaart is anders dan die van de rest.</p>
           </div>
-          {!running && <p className="mb-3 rounded-2xl bg-white/5 p-3 text-sm text-white/70">Dit is jouw persoonlijke kaart. Afstrepen kan tijdens de vakantie{settings ? ` (${formatDay(settings.trip_start)} t/m ${formatDay(settings.trip_end)})` : ''}.{me?.is_admin && ' Als beheerder kun je nu al testen.'}</p>}
+          {!running && !settings?.bingo_open && <p className="mb-3 rounded-2xl bg-white/5 p-3 text-sm text-white/70">Dit is jouw persoonlijke kaart. Afstrepen kan tijdens de vakantie{settings ? ` (${formatDay(settings.trip_start)} t/m ${formatDay(settings.trip_end)})` : ''}.{me?.is_admin && ' Als beheerder kun je nu al testen.'}</p>}
           {card && <BingoGrid items={card} lookup={d.items} marked={mine} onTap={tap} busy={busy} thumbs={thumbsFor(meId ?? '')} />}
           <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPhoto} />
+          {me?.is_admin && (
+            <div className="card mt-4 space-y-2 p-4 text-sm">
+              <p className="font-semibold">🛠️ Beheer: testen</p>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={!!settings?.bingo_open} onChange={(e) => setOpen(e.target.checked)} /> Afstrepen nu al open voor iedereen</label>
+              {!confirmWipe ? (
+                <button className="btn w-full bg-white/10" onClick={() => setConfirmWipe(true)}>Bingo-testdata wissen</button>
+              ) : (
+                <div className="rounded-2xl bg-red-500/10 p-3">
+                  <p className="mb-2 text-xs text-white/80">Wist alle afgestreepte vakjes, gewonnen rijen en kaarten (met punten), de bingo-meldingen en alle bewijsfoto's van iedereen. Daarna is de bingo weer dicht tot de vakantie. Dit kan niet ongedaan worden.</p>
+                  <div className="flex gap-2"><button className="btn flex-1 bg-red-600 text-white" disabled={wiping} onClick={wipe}>{wiping ? 'Bezig…' : 'Ja, alles wissen'}</button><button className="btn bg-white/10" onClick={() => setConfirmWipe(false)}>Annuleren</button></div>
+                </div>
+              )}
+            </div>
+          )}
           <div className="card mt-4 p-4 text-sm text-white/70">
             <p className="mb-1 font-semibold text-white">Punten</p>
             <p>Volle rij (horizontaal, verticaal of diagonaal): de eerste krijgt <b className="text-orange-400">5</b>, de tweede 3 en de derde 1 punt.</p>

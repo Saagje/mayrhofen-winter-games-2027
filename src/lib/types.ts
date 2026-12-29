@@ -26,6 +26,7 @@ export type Settings = {
   vote_open_time: string
   vote_close_time: string
   return_at?: string
+  bingo_open?: boolean
   snow_mountain_cm?: number | null
   snow_valley_cm?: number | null
   snow_reported_at?: string | null

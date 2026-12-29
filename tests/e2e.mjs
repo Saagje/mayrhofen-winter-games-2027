@@ -462,6 +462,10 @@ ok(!fg.error && !!fg.data?.spin_text, `Potje vingeren opgeslagen met strafdraai 
 ok(Number(sql(`select count(*) from public.wheel_spins where target_id = '${u3.id}'`)) === spinsBefore + 1, 'Verliezer draait aan het rad')
 ok(!!(await u2.c.from('finger_games').insert({ kind: 'vijfen', players: [u2.id, u3.id], loser_id: u4.id, created_by: u2.id })).error, 'Verliezer moet meespelen')
 ok(!!(await u3.c.from('finger_games').insert({ kind: 'vijfen', players: [u2.id, u3.id], loser_id: u2.id, created_by: u2.id })).error, 'Niet namens een ander opslaan')
+// Bingo-testdata wissen
+ok(!!(await u2.c.rpc('admin_reset_bingo', { p_photos: [] })).error, 'Bingo wissen alleen door beheer')
+const rb = await admin.c.rpc('admin_reset_bingo', { p_photos: [] })
+ok(!rb.error && sql(`select count(*) from public.bingo_marks`) === '0' && sql(`select bingo_open::text from public.settings`) === 'false', `Beheer wist bingo en zet hem dicht ${rb.error?.message ?? ''}`)
 // Mexen
 const dg = await u3.c.from('dice_games').insert({ players: [u2.id, u3.id], max_throws: 2, rolls: [{ p: u2.id, throws: [[2, 1]], score: 1000 }, { p: u3.id, throws: [[3, 1], [4, 2]], score: 42 }], mexico_count: 1, loser_id: u3.id, loser_score: '42', created_by: u3.id }).select().single()
 ok(!dg.error && !!dg.data?.spin_text, `Potje Mexen opgeslagen met strafdraai ${dg.error?.message ?? ''}`)
