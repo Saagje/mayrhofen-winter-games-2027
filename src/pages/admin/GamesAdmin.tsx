@@ -12,6 +12,14 @@ import { formatDay } from '../../lib/time'
 // Dagopdrachten, duo-opdrachten en de boetepot zijn verborgen (keuze Faissal, 22 dec). Op true zetten om terug te halen.
 const SHOW_HIDDEN_EXTRAS = false
 
+// Door Faissal gekozen nieuwe opdrachten (30 dec). Beheer zet ze met één tik op het rad.
+const NEW_WHEEL: string[] = [
+  'Maak een groepsselfie met minstens 3 vreemden erop',
+  'Verzin een yel en doe die samen met een andere groep',
+  'Wees 15 minuten de butler van iemand die de groep kiest',
+  'Draai nog een keer, en doe beide opdrachten 😈',
+]
+
 export function GamesAdmin() {
   const { days, settings, today } = useApp()
   const [duelLimit, setDuelLimit] = useState<number | null>(null)
