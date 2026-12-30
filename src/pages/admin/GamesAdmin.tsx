@@ -186,6 +186,16 @@ export function GamesAdmin() {
       </Section>
 
       <Section title={`Challenge rad (${wheel.filter((w) => w.active).length} actief)`}>
+        {(() => {
+          const missing = NEW_WHEEL.filter((t) => !wheel.some((w) => w.text === t))
+          return missing.length ? (
+            <div className="card mb-3 space-y-2 p-3 text-sm">
+              <p className="font-semibold">✨ {missing.length} nieuwe {missing.length === 1 ? 'opdracht' : 'opdrachten'} die je hebt gekozen</p>
+              <ul className="list-disc space-y-0.5 pl-5 text-white/70">{missing.map((t) => <li key={t}>{t}</li>)}</ul>
+              <button className="btn-primary w-full" onClick={() => run(supabase.from('wheel_items').insert(missing.map((text) => ({ text }))))}>Op het rad zetten</button>
+            </div>
+          ) : null
+        })()}
         {simpleList('wheel_items', wheel, wText, setWText, 'Nieuwe opdracht voor het rad', 120)}
       </Section>
 
