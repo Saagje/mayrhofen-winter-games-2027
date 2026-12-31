@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Beer, Undo2 } from 'lucide-react'
 import { useApp } from '../lib/app'
 import { useLive } from '../hooks/useLive'
 import { supabase, q, errMsg } from '../lib/supabase'
-import { sendOrQueue } from '../lib/offline'
+import { queuePhoto, sendOrQueue } from '../lib/offline'
 import type { Drink, DrinkKind } from '../lib/types'
 import { Avatar, PageHeader, Spinner, Tabs, medalFor, toast } from '../components/ui'
 import { formatDay, viennaDate } from '../lib/time'
@@ -22,7 +22,9 @@ export const drinkEmoji = (k: string) => DRINKS.find((d) => d.kind === k)?.emoji
 export const currentNight = () => viennaDate(new Date(Date.now() - 6 * 3600_000))
 
 export default function Drinks() {
-  const { meId, participants } = useApp()
+  const { meId, participants, today } = useApp()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const pendingKind = useRef<DrinkKind | null>(null)
   const [tab, setTab] = useState<'avond' | 'week'>('avond')
   const [busy, setBusy] = useState(false)
   const night = currentNight()
@@ -32,10 +34,20 @@ export default function Drinks() {
   const scope = tab === 'avond' ? all.filter((d) => d.night === night) : all
   const mineTonight = all.filter((d) => d.participant_id === meId && d.night === night)
 
-  async function add(kind: DrinkKind) {
+  // Drankje kiezen opent direct de camera: zonder foto telt het niet.
+  function add(kind: DrinkKind) {
     if (!meId || busy) return
+    pendingKind.current = kind
+    fileRef.current?.click()
+  }
+  async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    const kind = pendingKind.current
+    if (!file || !kind || !meId) return
     setBusy(true)
     try {
+      await queuePhoto(file, meId, today, null, `${drinkEmoji(kind)} Proost!`)
       const res = await sendOrQueue({ type: 'insert', table: 'drinks', row: { id: crypto.randomUUID(), participant_id: meId, kind, created_at: new Date().toISOString() } })
       toast(res === 'queued' ? `${drinkEmoji(kind)} Bewaard, wordt verstuurd zodra je bereik hebt` : `${drinkEmoji(kind)} Proost!`)
     } catch (e) {
@@ -87,7 +99,8 @@ export default function Drinks() {
             </button>
           ))}
         </div>
-        <p className="mt-2 text-center text-[11px] text-white/40">Per ongeluk getikt? Gebruik "Oeps".</p>
+        <p className="mt-2 text-center text-[11px] text-white/40">📸 Kies je drankje en maak er direct een foto van, anders telt hij niet. Per ongeluk getikt? Gebruik "Oeps".</p>
+        <input ref={fileRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPhoto} />
       </div>
 
       <Tabs value={tab} onChange={setTab} options={[{ value: 'avond', label: 'Vanavond' }, { value: 'week', label: 'Hele week' }]} />
